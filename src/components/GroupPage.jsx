@@ -1474,7 +1474,7 @@ export function GroupPage({ group, members, onBack, onMemberClick, onUpdateGroup
                             onClick={handleRefresh}
                             disabled={refreshing}
                             className={cn(
-                                "p-2.5 md:p-4 rounded-2xl backdrop-blur-3xl border transition-all shadow-2xl flex items-center justify-center bg-white/10 border-white/20 text-white hover:bg-white/20 active:scale-95",
+                                "p-2.5 md:p-4 rounded-2xl backdrop-blur-md border transition-all shadow-2xl flex items-center justify-center bg-white/10 border-white/20 text-white hover:bg-white/20 active:scale-95",
                                 refreshing && "opacity-50 cursor-not-allowed"
                             )}
                             title="Refresh Data"
@@ -1487,7 +1487,7 @@ export function GroupPage({ group, members, onBack, onMemberClick, onUpdateGroup
                                 setIsCopied(true);
                                 setTimeout(() => setIsCopied(false), 2000);
                             }}
-                            className="p-2.5 md:p-4 rounded-2xl backdrop-blur-3xl border transition-all shadow-2xl flex items-center justify-center bg-white/10 border-white/20 text-white hover:bg-white/20 active:scale-95"
+                            className="p-2.5 md:p-4 rounded-2xl backdrop-blur-md border transition-all shadow-2xl flex items-center justify-center bg-white/10 border-white/20 text-white hover:bg-white/20 active:scale-95"
                             title="Share Group"
                         >
                             {isCopied ? <Check size={20} /> : <Share2 size={20} />}
@@ -1495,7 +1495,7 @@ export function GroupPage({ group, members, onBack, onMemberClick, onUpdateGroup
                         {user && isAdmin && (
                             <button
                                 onClick={() => onDeleteGroup(displayGroup.id)}
-                                className="p-2.5 md:p-4 rounded-2xl backdrop-blur-3xl border transition-all shadow-2xl flex items-center justify-center bg-red-500/20 border-red-500/50 text-white hover:bg-red-500/40 active:scale-95"
+                                className="p-2.5 md:p-4 rounded-2xl backdrop-blur-md border transition-all shadow-2xl flex items-center justify-center bg-red-500/20 border-red-500/50 text-white hover:bg-red-500/40 active:scale-95"
                                 title="Delete Group"
                             >
                                 <Trash2 size={20} />
@@ -1541,7 +1541,7 @@ export function GroupPage({ group, members, onBack, onMemberClick, onUpdateGroup
                                         whileHover={{ scale: 1.05 }}
                                         whileTap={{ scale: 0.9 }}
                                         transition={{ type: 'spring', stiffness: 400, damping: 17 }}
-                                        className="p-2.5 md:p-4 rounded-2xl backdrop-blur-3xl border transition-all shadow-2xl flex items-center justify-center bg-white/10 border-white/20 text-white hover:bg-white/20"
+                                        className="p-2.5 md:p-4 rounded-2xl backdrop-blur-md border transition-all shadow-2xl flex items-center justify-center bg-white/10 border-white/20 text-white hover:bg-white/20"
                                         title="Cancel"
                                     >
                                         <X size={20} />
@@ -1554,7 +1554,7 @@ export function GroupPage({ group, members, onBack, onMemberClick, onUpdateGroup
                                     whileTap={{ scale: 0.9 }}
                                     transition={{ type: 'spring', stiffness: 400, damping: 17 }}
                                     className={cn(
-                                        "p-2.5 md:p-4 rounded-2xl backdrop-blur-3xl border transition-all shadow-2xl flex items-center justify-center",
+                                        "p-2.5 md:p-4 rounded-2xl backdrop-blur-md border transition-all shadow-2xl flex items-center justify-center",
                                         isAdmin
                                             ? "bg-white/10 border-white/20 text-white hover:bg-brand-pink/20 hover:border-brand-pink/50"
                                             : "bg-brand-purple/20 border-brand-purple/50 text-white hover:bg-brand-purple/40"
@@ -1579,7 +1579,7 @@ export function GroupPage({ group, members, onBack, onMemberClick, onUpdateGroup
                     whileHover={{ scale: 1.05, x: 10 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => navigate('/')}
-                    className="absolute top-4 left-4 md:top-8 md:left-8 flex items-center gap-2 md:gap-3 px-4 py-2 md:px-6 md:py-3 rounded-2xl bg-white/10 backdrop-blur-2xl text-white hover:bg-white/20 transition-all z-20 font-black text-[10px] md:text-xs uppercase tracking-[0.2em] border border-white/20 shadow-2xl"
+                    className="absolute top-4 left-4 md:top-8 md:left-8 flex items-center gap-2 md:gap-3 px-4 py-2 md:px-6 md:py-3 rounded-2xl bg-white/10 backdrop-blur-md text-white hover:bg-white/20 transition-all z-20 font-black text-[10px] md:text-xs uppercase tracking-[0.2em] border border-white/20 shadow-2xl"
                 >
                     <ArrowLeft size={16} />
                     <span>{t('home.backToDiscovery')}</span>
@@ -1627,7 +1627,7 @@ export function GroupPage({ group, members, onBack, onMemberClick, onUpdateGroup
                     </div>
 
                     <div className="flex gap-2 md:gap-4">
-                        <div className="px-3 md:px-6 py-2 md:py-4 rounded-[16px] md:rounded-[24px] bg-black/20 backdrop-blur-3xl border border-white/10 text-center shadow-2xl min-w-[70px] md:min-w-[120px] group/stat hover:border-brand-pink/60 transition-colors">
+                        <div className="px-3 md:px-6 py-2 md:py-4 rounded-[16px] md:rounded-[24px] bg-black/20 backdrop-blur-md border border-white/10 text-center shadow-2xl min-w-[70px] md:min-w-[120px] group/stat hover:border-brand-pink/60 transition-colors">
                             <p className="text-[10px] md:text-[11px] text-white/40 uppercase tracking-[0.2em] font-black mb-1 group-hover/stat:text-brand-pink transition-colors">
                                 {t('groupPage.members')}
                             </p>
@@ -1635,7 +1635,7 @@ export function GroupPage({ group, members, onBack, onMemberClick, onUpdateGroup
                                 {activeMembers.length}
                             </p>
                         </div>
-                        <div className="px-3 md:px-6 py-2 md:py-4 rounded-[16px] md:rounded-[24px] bg-black/20 backdrop-blur-3xl border border-white/10 text-center shadow-2xl min-w-[70px] md:min-w-[120px] group/stat hover:border-brand-blue/60 transition-colors">
+                        <div className="px-3 md:px-6 py-2 md:py-4 rounded-[16px] md:rounded-[24px] bg-black/20 backdrop-blur-md border border-white/10 text-center shadow-2xl min-w-[70px] md:min-w-[120px] group/stat hover:border-brand-blue/60 transition-colors">
                             <p className="text-[10px] md:text-[11px] text-white/40 uppercase tracking-[0.2em] font-black mb-1 group-hover/stat:text-brand-blue transition-colors">
                                 {t('groupPage.fandom')}
                             </p>

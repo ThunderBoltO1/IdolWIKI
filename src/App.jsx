@@ -714,12 +714,12 @@ function AppContent() {
         )} />
 
         <div className={cn(
-          "absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full blur-[120px] transition-all duration-1000",
+          "absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full blur-3xl transition-colors duration-500",
           theme === 'dark' ? "bg-brand-purple/20" : "bg-brand-purple/10"
         )} />
 
         <div className={cn(
-          "absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full blur-[120px] transition-all duration-1000",
+          "absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full blur-3xl transition-colors duration-500",
           theme === 'dark' ? "bg-brand-pink/10" : "bg-brand-pink/5"
         )} />
       </div>
@@ -763,8 +763,7 @@ function AppContent() {
 
       <main className="container mx-auto px-4 py-8 relative z-10">
         <Suspense fallback={<PageLoader />}>
-          <AnimatePresence mode='wait'>
-            <Routes location={location} key={location.pathname}>
+          <Routes location={location} key={location.pathname}>
               <Route path="/" element={
                 <motion.div
                   key="landing"
@@ -1028,8 +1027,7 @@ function AppContent() {
               />
 
               <Route path="/group/:groupId" element={<GroupRouteWrapper groups={groups} idols={idols} handleMemberClick={handleMemberClick} onUpdateGroup={handleUpdateGroup} onDeleteGroup={handleDeleteGroup} navigate={navigate} onSearch={setSearchTerm} allIdols={idols} onGroupClick={handleGroupClick} onFavoriteIdol={handleFavoriteIdol} onEditIdol={handleEditIdol} />} />
-            </Routes>
-          </AnimatePresence>
+          </Routes>
         </Suspense>
       </main>
 

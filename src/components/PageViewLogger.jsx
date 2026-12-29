@@ -9,6 +9,9 @@ export function PageViewLogger() {
     const lastPathRef = useRef(null);
 
     useEffect(() => {
+        // ปิดการเขียน auditLogs ทุกครั้งที่เปลี่ยนหน้าเพื่อลดภาระ network และ Firestore write quota
+        // หากต้องการเปิดใช้งานให้ตั้งค่า VITE_ENABLE_PAGE_VIEW_LOGS=true ในไฟล์ .env
+        if (import.meta.env.VITE_ENABLE_PAGE_VIEW_LOGS !== 'true') return;
         if (!user) return;
 
         // Prevent duplicate logs for the same path in rapid succession (e.g. strict mode double invoke)

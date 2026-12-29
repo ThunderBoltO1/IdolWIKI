@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IdolWIKI — Code Review & Function Flow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-card: #111827;
+      --bg-elevated: #1e293b;
+      --bg-code: #0f172a;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.09);
+      --pink: #ec4899;
+      --purple: #8b5cf6;
+      --blue: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-elevated: #f1f5f9;
+      --bg-code: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: rgba(15, 23, 42, 0.1);
+      --shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: 'Sarabun', 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Decorative background glow */
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      overflow: hidden;
+    }
+    .bg-glow::before,
+    .bg-glow::after {
+      content: '';
+      position: absolute;
+      width: 48vw;
+      height: 48vw;
+      border-radius: 50%;
+      filter: blur(110px);
+      opacity: 0.18;
+    }
+    .bg-glow::before {
+      top: -15vw;
+      left: -10vw;
+      background: var(--purple);
+    }
+    .bg-glow::after {
+      bottom: -15vw;
+      right: -10vw;
+      background: var(--pink);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 24px 18px;
+      border-right: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg-card) 88%, transparent);
+      backdrop-filter: blur(14px);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      box-shadow: 0 0 14px var(--pink);
+    }
+    .brand span.accent { color: var(--pink); }
+
+    .nav-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin: 0 0 8px 10px;
+    }
+
+    aside nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    aside nav a {
+      text-decoration: none;
+      color: var(--text-muted);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.94rem;
+      font-weight: 500;
+      transition: all 0.18s ease;
+    }
+    aside nav a:hover {
+      background: var(--bg-elevated);
+      color: var(--text);
+    }
+
+    .theme-btn {
+      margin-top: auto;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+    .theme-btn:hover {
+      border-color: var(--pink);
+      transform: translateY(-1px);
+    }
+
+    /* Main Content */
+    main {
+      padding: 40px 48px 80px;
+      max-width: 1120px;
+      width: 100%;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.18), rgba(236, 72, 153, 0.14));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 36px 40px;
+      margin-bottom: 36px;
+      box-shadow: var(--shadow);
+    }
+    .hero-badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(236, 72, 153, 0.16);
+      color: var(--pink);
+      border: 1px solid rgba(236, 72, 153, 0.35);
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 2.2rem;
+      line-height: 1.25;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-top: 24px;
+    }
+    .stat-card {
+      background: color-mix(in srgb, var(--bg-card) 82%, transparent);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+    .stat-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      line-height: 1.1;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    section {
+      margin-bottom: 44px;
+      scroll-margin-top: 24px;
+    }
+    h2 {
+      font-size: 1.55rem;
+      font-weight: 800;
+      margin: 0 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: -0.01em;
+    }
+    h2 .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      background: linear-gradient(135deg, var(--pink), var(--purple));
+      color: #fff;
+    }
+    h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 22px 0 10px;
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .mermaid-wrap {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+    .mermaid {
+      display: flex;
+      justify-content: center;
+      min-width: 520px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    ul.clean {
+      margin: 0;
+      padding-left: 20px;
+    }
+    ul.clean li {
+      margin-bottom: 8px;
+    }
+
+    code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.85em;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--blue);
+    }
+    [data-theme="light"] code {
+      color: #0284c7;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.94rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg-elevated);
+      font-weight: 700;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* Issue cards */
+    .issue {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--amber);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+    }
+    .issue.high { border-left-color: var(--red); }
+    .issue.medium { border-left-color: var(--amber); }
+    .issue.info { border-left-color: var(--blue); }
+
+    .issue-header {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .badge.high { background: rgba(248, 113, 113, 0.16); color: var(--red); }
+    .badge.medium { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+    .badge.info { background: rgba(56, 189, 248, 0.16); color: var(--blue); }
+
+    .issue-title {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .issue p {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 0.94rem;
+    }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Pill chain */
+    .chain {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .pill {
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .arrow { color: var(--pink); font-weight: 800; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      aside {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      main { padding: 24px 18px 60px; }
+      .hero { padding: 24px; }
+      .hero h1 { font-size: 1.7rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <div class="layout">
+    <aside>
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>Idol<span class="accent">WIKI</span></div>
+      </div>
+
+      <div>
+        <p class="nav-label">สารบัญ</p>
+        <nav>
+          <a href="#overview">1. ภาพรวมสถาปัตยกรรม</a>
+          <a href="#flow-boot">2. App Boot & Real-time Flow</a>
+          <a href="#flow-routes">3. Route Map & Access Control</a>
+          <a href="#flow-auth">4. Authentication Flow</a>
+          <a href="#flow-mutation">5. Data Mutation & Approval</a>
+          <a href="#features">6. ฟีเจอร์หลักฝั่ง UI / Social</a>
+          <a href="#firestore">7. Firestore Collections</a>
+          <a href="#review">8. ผลการตรวจ Code & ปัญหา</a>
+        </nav>
+      </div>
+
+      <button class="theme-btn" id="themeToggle" type="button">☀️ สลับเป็นโหมดสว่าง</button>
+    </aside>
+
+    <main>
+      <header class="hero">
+        <span class="hero-badge">Code Audit &amp; Architecture Report</span>
+        <h1>รายงานตรวจสอบ Code &amp; Flow ฟังก์ชัน — IdolWIKI</h1>
+        <p>สรุปสถาปัตยกรรมระบบ, แผนภาพการทำงานของแต่ละโมดูล, โครงสร้างฐานข้อมูล Firestore และรายการปัญหาที่พบจากการตรวจสอบโค้ดทั้งหมดของโปรเจกต์ <code>idolwikiinfo</code></p>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value">React 19</div>
+            <div class="stat-label">Vite 7 + Router v7 + Tailwind v4</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">21,256</div>
+            <div class="stat-label">บรรทัดโค้ดใน Components</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">16</div>
+            <div class="stat-label">Firestore Collections</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">5 / 6</div>
+            <div class="stat-label">ประเด็นสำคัญ / ปรับปรุงโค้ด</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 1. Overview -->
+      <section id="overview">
+        <h2><span class="num">1</span> ภาพรวมสถาปัตยกรรม (Tech Stack &amp; Core)</h2>
+        <div class="two-col">
+          <div class="card">
+            <h3>Frontend &amp; UI</h3>
+            <ul class="clean">
+              <li><strong>React 19 + Vite 7</strong> (Code Splitting ด้วย <code>React.lazy</code> + <code>Suspense</code>)</li>
+              <li><strong>React Router DOM v7</strong> จัดการ routing ทั้ง public / user / admin</li>
+              <li><strong>Tailwind CSS v4</strong> + <strong>Framer Motion</strong> + <strong>Lucide Icons</strong></li>
+              <li><strong>react-helmet-async</strong> สำหรับจัดการ metadata / SEO</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Backend &amp; External APIs</h3>
+            <ul class="clean">
+              <li><strong>Firebase Auth, Firestore, Storage, Analytics</strong> (เปิด <code>enableIndexedDbPersistence</code>)</li>
+              <li><strong>iTunes Search API</strong> (<code>src/hooks/useiTunes.js</code>) — ค้นหาอัลบั้ม/ปก/Tracklist</li>
+              <li><strong>MusicBrainz / Cover Art Archive / TheAudioDB</strong> (<code>src/hooks/useMusicBrainz.js</code>)</li>
+              <li><strong>RSS2JSON</strong> (<code>src/hooks/useGroupNews.js</code>) — ดึงข่าวจาก Koreaboo &amp; Google News</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>ลำดับการห่อหุ้ม Context Providers (<code>src/App.jsx</code>)</h3>
+          <div class="chain">
+            <span class="pill">HelmetProvider</span><span class="arrow">→</span>
+            <span class="pill">Router</span><span class="arrow">→</span>
+            <span class="pill">ThemeProvider</span><span class="arrow">→</span>
+            <span class="pill">LanguageProvider ('en')</span><span class="arrow">→</span>
+            <span class="pill">ConfirmProvider</span><span class="arrow">→</span>
+            <span class="pill">AuthProvider</span><span class="arrow">→</span>
+            <span class="pill">ToastProvider</span><span class="arrow">→</span>
+            <span class="pill">ErrorBoundary</span><span class="arrow">→</span>
+            <span class="pill">AppContent</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Boot Flow -->
+      <section id="flow-boot">
+        <h2><span class="num">2</span> App Boot &amp; Real-time Data Flow</h2>
+        <div class="card">
+          <p>เมื่อเปิดเว็บ ระบบจะผูก Real-time Listener ทั้งฝั่ง Auth และ Firestore พร้อมกรองข้อมูลที่ถูกลบหรือรออนุมัติการลบ (<code>deleted</code> / <code>pendingDeletion</code>) ก่อนส่งต่อไปยังทุกหน้า</p>
+          <div class="mermaid-wrap">
+            <div class="mermaid">
+flowchart TD
+  A["main.jsx → App.jsx"] --> B["AuthProvider: onAuthStateChanged"]
+  B -->|Logged in| C["อัปเดต isOnline=true & onSnapshot users/{uid}"]
+  B -->|Guest| D["user = null"]
+  A --> E["AppContent: onSnapshot Real-time Sync"]
+  E --> F["groups collection"]
+  E --> G["idols collection"]
+  E --> H["companies collection"]
+  F --> I["useMemo: filter !deleted && !pendingDeletion"]
+  G --> I
+  H --> I
+  I --> J["ส่ง props ไปยัง Routes & Modals"]
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Route Map -->
+      <section id="flow-routes">
+        <h2><span class="num">3</span> Route Map &amp; Access Control</h2>
+        <div class="card">
+          <p>เส้นทางของหน้าเว็บทั้งหมดถูกแบ่งออกเป็น Public, User/Profile และ Admin ซึ่งป้องกันด้วย <code>RequireAdmin</code> Guard</p>
+          <div class="mermaid-wrap">
+            <div class="mermaid">
+flowchart LR
+  Nav["Navbar + PageViewLogger"] --> Public["Public Routes"]
+  Nav --> UserRoutes["User / Profile Routes"]
+  Nav --> AdminGuard["RequireAdmin Guard"]
+
+  Public --> R1["/ → GroupSelection"]
+  Public --> R2["/group/:groupId → GroupPage"]
+  Public --> R3["/idol/:idolId → IdolDetailPage"]
+  Public --> R4["/idol/:idolId/biography → IdolBiographyPage"]
+  Public --> R5["/company/:companyName → CompanyDetailPage"]
+  Public --> R6["/u/:username → PublicProfilePage"]
+  Public --> R7["/login, /register, /forgot-password"]
+
+  UserRoutes --> U1["/profile → ProfilePage"]
+  UserRoutes --> U2["/favorites → FavoritesPage"]
+
+  AdminGuard -->|Admin| A1["/admin → AdminManagement"]
+  A1 --> A2["/admin/dashboard → AdminDashboard"]
+  A1 --> A3["/admin/users → AdminUserManagement"]
+  A1 --> A4["/admin/companies → CompanyManagement"]
+  A1 --> A5["/admin/submissions → AdminSubmissionDashboard"]
+  A1 --> A6["/admin/awards → AdminAwardManagement"]
+  A1 --> A7["/admin/audit-logs → AdminAuditLogs"]
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Auth Flow -->
+      <section id="flow-auth">
+        <h2><span class="num">4</span> Authentication Flow (<code>src/context/AuthContext.jsx</code>)</h2>
+        <div class="two-col">
+          <div class="card">
+            <h3>สมัครสมาชิก (Register)</h3>
+            <ul class="clean">
+              <li>ตรวจสอบ <code>usernames/{lowerUsername}</code> ว่าซ้ำหรือไม่</li>
+              <li>เรียก <code>createUserWithEmailAndPassword</code> และ <code>updateProfile</code></li>
+              <li>สร้างเอกสาร mapping ใน <code>usernames/{username}</code></li>
+              <li>สร้างโปรไฟล์ใน <code>users/{uid}</code> พร้อมกำหนด <code>role</code></li>
+              <li>บันทึก <code>activityLogs</code> action = <code>'register'</code></li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>เข้าสู่ระบบ / ออกจากระบบ (Login / Logout)</h3>
+            <ul class="clean">
+              <li>เลือก Persistence ตาม Remember Me (Local vs Session)</li>
+              <li>ถ้า identifier ไม่มี <code>@</code> จะไปค้น email จาก <code>usernames/{username}</code></li>
+              <li>เข้าสู่ระบบด้วย <code>signInWithEmailAndPassword</code> + บันทึก <code>activityLogs</code></li>
+              <li><strong>Logout:</strong> อัปเดต <code>isOnline: false</code> → log → <code>signOut</code></li>
+              <li><strong>Verify Admin Password:</strong> ใช้ <code>reauthenticateWithCredential</code> ก่อนอนุมัติคำขอลบ</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Mutation & Approval Flow -->
+      <section id="flow-mutation">
+        <h2><span class="num">5</span> Data Mutation &amp; Approval Workflow</h2>
+        <div class="card">
+          <p>การทำงานของระบบเพิ่ม / แก้ไข / ลบข้อมูล (ใน <code>App.jsx</code> และ <code>src/lib/pendingSubmissions.js</code>) แยกสิทธิ์ระหว่าง Admin และ User ทั่วไป</p>
+          <div class="mermaid-wrap">
+            <div class="mermaid">
+flowchart TD
+  Start["ผู้ใช้กดเพิ่ม / แก้ไข / ลบ"] --> CheckAction{"Action"}
+
+  CheckAction -->|เพิ่ม Group / Idol| IsAdminCreate{"isAdmin?"}
+  IsAdminCreate -->|Yes| WriteMain["setDoc ลง groups / idols (slug ID) + logAudit"]
+  IsAdminCreate -->|No| PendingCreate["addDoc ลง pendingGroups / pendingIdols + notifyAdmins"]
+
+  CheckAction -->|แก้ไข Idol| IsAdminEdit{"isAdmin?"}
+  IsAdminEdit -->|Yes| UpdateMain["updateDoc idols/{id} + logAudit (diff)"]
+  IsAdminEdit -->|No| EditReq["prompt ถามเหตุผล → addDoc editRequests + notifyAdmins"]
+
+  CheckAction -->|ลบ Idol / Group / Company| DelReq["submitDeleteRequest → pendingDeletion=true + addDoc deleteRequests"]
+
+  PendingCreate --> Review["AdminSubmissionDashboard"]
+  EditReq --> Review
+  DelReq --> Review
+
+  Review -->|Approve Create/Edit| Apply["เขียนข้อมูลจริงลง collection หลัก + status='approved' + logAudit + notifyUser"]
+  Review -->|Approve Delete| ReAuth["ยืนยันรหัสผ่านแอดมิน → Soft Delete (deleted=true, expireAt=+7 วัน)"]
+  Review -->|Reject| Reject["status='rejected' (คืน pendingDeletion=false) + logAudit"]
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. UI / Social Features -->
+      <section id="features">
+        <h2><span class="num">6</span> ฟีเจอร์หลักฝั่ง UI &amp; Social</h2>
+        <div class="two-col">
+          <div class="card">
+            <h3>หน้าแรก (<code>GroupSelection.jsx</code>)</h3>
+            <ul class="clean">
+              <li>สลับโหมด <code>all</code> / <code>groups</code> / <code>soloists</code></li>
+              <li>ค้นหาชื่อ, ชื่อเกาหลี, ค่าย, ตำแหน่ง และราศี (<code>calculateZodiac</code>)</li>
+              <li>กรองค่ายเพลง, ปีเดบิวต์, เรียงลำดับ</li>
+              <li>ปรับขนาดการ์ดด้วย Slider (150–500px)</li>
+              <li>Infinite Scroll ด้วย <code>IntersectionObserver</code> + Quick View Modal</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>หน้าวง / ศิลปิน / ค่าย &amp; Social</h3>
+            <ul class="clean">
+              <li><code>GroupPage.jsx</code>: สมาชิก, อัลบั้ม, ข่าว (<code>useGroupNews</code>), รางวัล (<code>useAwards</code>), คอมเมนต์ + <code>@mention</code>, รีพอร์ต, MusicPlayer</li>
+              <li><code>IdolDetailPage.jsx</code> &amp; <code>IdolModal.jsx</code>: โปรไฟล์, ประวัติ (<code>IdolBiographyPage</code>), นำเข้าข้อมูลจาก iTunes/MusicBrainz, บีบอัดรูป WebP (<code>upload.js</code>)</li>
+              <li><code>CompanyDetailPage.jsx</code>: ข้อมูลค่าย, ค่ายลูก, ศิลปินในสังกัด (ค้นหาแบบ case-insensitive)</li>
+              <li><code>NotificationDropdown.jsx</code> &amp; <code>FriendDropdown.jsx</code>: แจ้งเตือน real-time, ระบบเพื่อน &amp; สถานะออนไลน์</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Firestore -->
+      <section id="firestore">
+        <h2><span class="num">7</span> โครงสร้าง Firestore Collections</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Collection</th>
+                <th>หน้าที่ / การใช้งาน</th>
+                <th>สิทธิ์หลัก (<code>firestore.rules</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>users</code> (+ <code>friends</code>)</td>
+                <td>ข้อมูลผู้ใช้, <code>role</code>, <code>isOnline</code>, รายชื่อเพื่อน</td>
+                <td>อ่าน: signedIn / เขียน: เจ้าของหรือ admin</td>
+              </tr>
+              <tr>
+                <td><code>usernames</code></td>
+                <td>Map <code>username</code> → <code>{ email, uid }</code></td>
+                <td>อ่าน: public / สร้าง: signedIn</td>
+              </tr>
+              <tr>
+                <td><code>groups</code>, <code>idols</code>, <code>companies</code></td>
+                <td>ข้อมูลหลัก รองรับ soft delete (<code>deleted</code>) &amp; <code>pendingDeletion</code></td>
+                <td>อ่าน: public / สร้าง-ลบ: admin</td>
+              </tr>
+              <tr>
+                <td><code>pendingIdols</code>, <code>pendingGroups</code>, <code>editRequests</code>, <code>deleteRequests</code></td>
+                <td>คิวคำขอเพิ่ม / แก้ไข / ลบ รอแอดมินอนุมัติ</td>
+                <td>สร้าง: signedIn / อ่าน-แก้ไข-ลบ: admin</td>
+              </tr>
+              <tr>
+                <td><code>comments</code>, <code>reports</code></td>
+                <td>คอมเมนต์และรายงานความไม่เหมาะสม</td>
+                <td>คอมเมนต์อ่าน: public / รีพอร์ตอ่าน-แก้: admin</td>
+              </tr>
+              <tr>
+                <td><code>notifications</code>, <code>friendRequests</code></td>
+                <td>ระบบแจ้งเตือนและคำขอเป็นเพื่อน</td>
+                <td>อ่าน-แก้ไขเฉพาะผู้เกี่ยวข้อง</td>
+              </tr>
+              <tr>
+                <td><code>award_categories</code></td>
+                <td>หมวดหมู่รางวัล (<code>useAwards</code>)</td>
+                <td>อ่าน: public / เขียน: admin</td>
+              </tr>
+              <tr>
+                <td><code>auditLogs</code>, <code>activityLogs</code>, <code>banLogs</code></td>
+                <td>ประวัติการทำงาน, login/logout, และประวัติการแบน</td>
+                <td>ห้าม update/delete</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 8. Code Review Findings -->
+      <section id="review">
+        <h2><span class="num">8</span> ผลการตรวจสอบ Code &amp; ปัญหาที่พบ</h2>
+
+        <h3>ระดับสูง (ความปลอดภัย &amp; บั๊ก)</h3>
+
+        <div class="issue high">
+          <div class="issue-header">
+            <span class="badge high">Critical / Security</span>
+            <span class="issue-title">ช่องโหว่สิทธิ์ใน <code>firestore.rules</code> ผู้ใช้แก้ <code>role</code> ตัวเองได้</span>
+          </div>
+          <p><code>users/{userId}</code> ใช้ <code>allow write: if signedIn() &amp;&amp; (request.auth.uid == userId || isAdmin());</code> ทำให้ผู้ใช้ทั่วไปแก้ไข field <code>role</code> เป็น <code>'admin'</code> ผ่าน client SDK ได้ ควรจำกัดไม่ให้ non-admin แก้ไข field <code>role</code> หรือสถานะแบน</p>
+        </div>
+
+        <div class="issue high">
+          <div class="issue-header">
+            <span class="badge high">Bug</span>
+            <span class="issue-title">Route หายไป: <code>/admin/reports</code></span>
+          </div>
+          <p>ใน <code>src/App.jsx:746</code> มีการส่ง <code>onManageReportsClick={() =&gt; navigate('/admin/reports')}</code> ให้ <code>Navbar</code> แต่ไม่มี <code>&lt;Route path="/admin/reports" ... /&gt;</code> รองรับ</p>
+        </div>
+
+        <div class="issue high">
+          <div class="issue-header">
+            <span class="badge high">Bug</span>
+            <span class="issue-title">Field mismatch ใน <code>AdminDashboard.jsx</code></span>
+          </div>
+          <p><code>src/components/AdminDashboard.jsx:81</code> ใช้ <code>orderBy('favorites', 'desc')</code> กับ <code>groups</code> แต่ตอนกด favorite ใน <code>App.jsx</code> บันทึกเป็น array <code>favoritedBy</code> ไม่ใช่ field <code>favorites</code></p>
+        </div>
+
+        <div class="issue high">
+          <div class="issue-header">
+            <span class="badge high">Permission Bug</span>
+            <span class="issue-title">Non-admin อัปเดต <code>pendingDeletion</code> ไม่ได้</span>
+          </div>
+          <p><code>submitDeleteRequest</code> ใน <code>src/lib/pendingSubmissions.js:341</code> เรียก <code>updateDoc(targetRef, { pendingDeletion: true })</code> แต่ใน <code>firestore.rules</code> อนุญาตให้ non-admin อัปเดตได้เฉพาะ <code>favoritedBy</code> / <code>likes</code> จะเกิด <code>permission-denied</code></p>
+        </div>
+
+        <div class="issue high">
+          <div class="issue-header">
+            <span class="badge high">Performance / Cost</span>
+            <span class="issue-title"><code>PageViewLogger.jsx</code> บันทึกทุก page view ลง <code>auditLogs</code></span>
+          </div>
+          <p>ทุกครั้งที่ผู้ใช้ที่ login เปลี่ยน URL ระบบจะเขียนเอกสารใหม่ลง Firestore <code>auditLogs</code> ทำให้เปลือง write quota และปนกับ log แก้ไขข้อมูลจริงในหน้า <code>AdminAuditLogs</code></p>
+        </div>
+
+        <h3>ระดับกลาง (โครงสร้างโค้ด &amp; การดูแลรักษา)</h3>
+
+        <div class="issue medium">
+          <div class="issue-header">
+            <span class="badge medium">Refactor</span>
+            <span class="issue-title">ไฟล์ Component ขนาดใหญ่มาก</span>
+          </div>
+          <p><code>GroupPage.jsx</code> (3,975 บรรทัด), <code>IdolModal.jsx</code> (3,238 บรรทัด), <code>IdolDetailPage.jsx</code> (1,578 บรรทัด), <code>CompanyDetailPage.jsx</code> (1,007 บรรทัด) — ควรแยกเป็น sub-components ตาม tab / section</p>
+        </div>
+
+        <div class="issue medium">
+          <div class="issue-header">
+            <span class="badge medium">Duplicate</span>
+            <span class="issue-title">ฟังก์ชัน <code>calculateZodiac()</code> ซ้ำซ้อน</span>
+          </div>
+          <p>ถูกเขียนซ้ำทั้งใน <code>src/components/GroupSelection.jsx:777</code> และ <code>src/components/IdolModal.jsx:3038</code> ควรย้ายไปรวมใน <code>src/lib/utils.js</code></p>
+        </div>
+
+        <div class="issue medium">
+          <div class="issue-header">
+            <span class="badge medium">UX</span>
+            <span class="issue-title">ใช้ <code>window.location.reload()</code> หลังบันทึกข้อมูลค่าย</span>
+          </div>
+          <p>ใน <code>src/components/CompanyDetailPage.jsx:148-150</code> ควรเปลี่ยนเป็น re-fetch state แทนการโหลดทั้งหน้าใหม่</p>
+        </div>
+
+        <div class="issue medium">
+          <div class="issue-header">
+            <span class="badge medium">Cleanup</span>
+            <span class="issue-title">ไฟล์ว่าง / ไม่ถูกใช้งาน / วางผิดตำแหน่ง</span>
+          </div>
+          <p><code>src/components/useImageCache.js</code> (ไฟล์ว่าง 0 บรรทัด), <code>FilterBar.jsx</code> และ <code>StatsDashboard.jsx</code> (ไม่มีการ import ใน <code>src/</code>), <code>src/components/cors.json</code> และ <code>src/components/robots.txt</code></p>
+        </div>
+
+        <div class="issue info">
+          <div class="issue-header">
+            <span class="badge info">Dependencies</span>
+            <span class="issue-title">Dependency ฝั่ง Node.js ปนอยู่ใน <code>package.json</code></span>
+          </div>
+          <p>พบ <code>mysql2</code>, <code>jsdom</code>, <code>cheerio</code>, <code>node-fetch</code>, <code>rss-parser</code>, <code>build</code>, <code>@next/third-parties</code> ทั้งที่โปรเจกต์เป็น Vite SPA ฝั่ง client</p>
+        </div>
+      </section>
+
+      <footer>
+        <span>IdolWIKI Documentation • สร้างจากการตรวจสอบซอร์สโค้ดในโปรเจกต์</span>
+        <span>หมายเหตุ: เปิดไฟล์นี้ขณะเชื่อมต่ออินเทอร์เน็ตเพื่อแสดงผลแผนภาพ Mermaid &amp; ฟอนต์</span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const htmlEl = document.documentElement;
+    const toggleBtn = document.getElementById('themeToggle');
+
+    function initMermaid(theme) {
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: theme === 'dark' ? 'dark' : 'default',
+        flowchart: { curve: 'basis', htmlLabels: true },
+        themeVariables: theme === 'dark'
+          ? { primaryColor: '#1e293b', primaryTextColor: '#f1f5f9', primaryBorderColor: '#8b5cf6', lineColor: '#94a3b8' }
+          : { primaryColor: '#f1f5f9', primaryTextColor: '#0f172a', primaryBorderColor: '#8b5cf6', lineColor: '#475569' }
+      });
+    }
+
+    async function renderDiagrams(theme) {
+      initMermaid(theme);
+      const nodes = document.querySelectorAll('.mermaid');
+      nodes.forEach((node) => {
+        if (!node.dataset.src) node.dataset.src = node.textContent.trim();
+        node.removeAttribute('data-processed');
+        node.textContent = node.dataset.src;
+      });
+      await mermaid.run({ nodes });
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      const next = htmlEl.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      htmlEl.setAttribute('data-theme', next);
+      toggleBtn.textContent = next === 'dark' ? '☀️ สลับเป็นโหมดสว่าง' : '🌙 สลับเป็นโหมดมืด';
+      renderDiagrams(next);
+    });
+
+    window.addEventListener('DOMContentLoaded', () => renderDiagrams('dark'));
+  </script>
+</body>
+</html>

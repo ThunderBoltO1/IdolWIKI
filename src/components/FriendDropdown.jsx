@@ -92,18 +92,37 @@ export function FriendDropdown() {
         const unsub = onSnapshot(
             friendsRef,
             async (snapshot) => {
-                const friends = snapshot.docs.map(doc => {
-                    const data = doc.data();
+                const rawFriends = snapshot.docs.map(d => {
+                    const data = d.data();
                     return {
-                        id: doc.id,
-                        uid: data.uid || doc.id,
+                        id: d.id,
+                        uid: data.uid || d.id,
                         name: data.name || 'Unknown',
                         username: data.username || 'unknown',
                         avatar: data.avatar || '',
                         ...data,
                     };
                 }).filter(friend => friend.username !== 'unknown');
-                setFriendsList(friends);
+
+                // ดึงรูปโปรไฟล์และชื่อล่าสุดจาก users/{uid} เพื่อไม่ให้ติดรูปเก่าตอนเป็นเพื่อนครั้งแรก
+                const enriched = await Promise.all(
+                    rawFriends.map(async (f) => {
+                        try {
+                            const userSnap = await getDoc(doc(db, 'users', f.uid));
+                            if (userSnap.exists()) {
+                                const u = userSnap.data();
+                                return {
+                                    ...f,
+                                    name: u.name || f.name,
+                                    username: u.username || f.username,
+                                    avatar: u.avatar || f.avatar,
+                                };
+                            }
+                        } catch (_) {}
+                        return f;
+                    })
+                );
+                setFriendsList(enriched);
             },
             (err) => console.error('Friends list error:', err)
         );

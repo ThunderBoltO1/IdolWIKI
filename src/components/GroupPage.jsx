@@ -1749,57 +1749,6 @@ export function GroupPage({ group, members, onBack, onMemberClick, onUpdateGroup
                                     กำลังอัปโหลด Card Image...
                                 </p>
                             )}
-                            {formData.coverImage && (
-                                <div className={cn("mt-3 p-3 rounded-xl border", theme === 'dark' ? "bg-slate-800/50 border-white/10" : "bg-slate-50 border-slate-200")}>
-                                    <div className="flex items-center gap-2 mb-2">
-                                        <Pin size={14} className="text-brand-pink shrink-0" />
-                                        <span className="text-xs font-bold uppercase tracking-wider">Adjust position (Reframe)</span>
-                                    </div>
-                                    <div className="mb-4">
-                                        <p className="text-[10px] text-slate-500 uppercase tracking-wider mb-2">Preview</p>
-                                        <div className="relative aspect-[3/4.2] max-w-[160px] rounded-2xl overflow-hidden border border-white/10 shadow-lg bg-slate-800">
-                                            <img
-                                                src={convertDriveLink(formData.coverImage || displayGroup?.coverImage, 600)}
-                                                alt="Card preview"
-                                                className="absolute inset-0 w-full h-full"
-                                                style={{
-                                                    objectFit: formData.coverImageFit ?? displayGroup?.coverImageFit ?? 'cover',
-                                                    objectPosition: `${formData.coverImagePosition?.x ?? displayGroup?.coverImagePosition?.x ?? 50}% ${formData.coverImagePosition?.y ?? displayGroup?.coverImagePosition?.y ?? 50}%`,
-                                                    transform: `scale(${formData.coverImageScale ?? displayGroup?.coverImageScale ?? 1})`,
-                                                    transformOrigin: `${formData.coverImagePosition?.x ?? displayGroup?.coverImagePosition?.x ?? 50}% ${formData.coverImagePosition?.y ?? displayGroup?.coverImagePosition?.y ?? 50}%`
-                                                }}
-                                            />
-                                            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none" />
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <span className="text-[10px] text-slate-500 block mb-1">Horizontal (X) {formData.coverImagePosition?.x ?? displayGroup?.coverImagePosition?.x ?? 50}%</span>
-                                            <input type="range" min="0" max="100" value={formData.coverImagePosition?.x ?? displayGroup?.coverImagePosition?.x ?? 50} onChange={e => setFormData(prev => ({ ...prev, coverImagePosition: { x: Number(e.target.value), y: prev.coverImagePosition?.y ?? displayGroup?.coverImagePosition?.y ?? 50 } }))} className="w-full h-1.5 accent-brand-pink" />
-                                        </div>
-                                        <div>
-                                            <span className="text-[10px] text-slate-500 block mb-1">Vertical (Y) {formData.coverImagePosition?.y ?? displayGroup?.coverImagePosition?.y ?? 50}%</span>
-                                            <input type="range" min="0" max="100" value={formData.coverImagePosition?.y ?? displayGroup?.coverImagePosition?.y ?? 50} onChange={e => setFormData(prev => ({ ...prev, coverImagePosition: { x: prev.coverImagePosition?.x ?? displayGroup?.coverImagePosition?.x ?? 50, y: Number(e.target.value) } }))} className="w-full h-1.5 accent-brand-pink" />
-                                        </div>
-                                    </div>
-                                    <div className="mt-3">
-                                        <span className="text-[10px] text-slate-500 block mb-1">Fit</span>
-                                        <div className="flex gap-2">
-                                            <button type="button" onClick={() => setFormData(prev => ({ ...prev, coverImageFit: 'cover' }))} className={cn("px-3 py-1.5 rounded-lg text-xs font-bold transition-colors", (formData.coverImageFit ?? displayGroup?.coverImageFit ?? 'cover') === 'cover' ? "bg-brand-pink text-white" : theme === 'dark' ? "bg-slate-700 text-slate-400 hover:bg-slate-600" : "bg-slate-200 text-slate-600 hover:bg-slate-300")}>Cover</button>
-                                            <button type="button" onClick={() => setFormData(prev => ({ ...prev, coverImageFit: 'contain' }))} className={cn("px-3 py-1.5 rounded-lg text-xs font-bold transition-colors", (formData.coverImageFit ?? displayGroup?.coverImageFit) === 'contain' ? "bg-brand-pink text-white" : theme === 'dark' ? "bg-slate-700 text-slate-400 hover:bg-slate-600" : "bg-slate-200 text-slate-600 hover:bg-slate-300")}>Contain (show full image)</button>
-                                        </div>
-                                        <p className="text-[10px] text-slate-500 mt-1">Cover = crop to fill · Contain = show full image (no crop)</p>
-                                    </div>
-                                    <div className="mt-3">
-                                        <span className="text-[10px] text-slate-500 block mb-1">Scale (Zoom) {Math.round((formData.coverImageScale ?? displayGroup?.coverImageScale ?? 1) * 100)}%</span>
-                                        <input type="range" min="25" max="200" value={(formData.coverImageScale ?? displayGroup?.coverImageScale ?? 1) * 100} onChange={e => setFormData(prev => ({ ...prev, coverImageScale: Number(e.target.value) / 100 }))} className="w-full h-1.5 accent-brand-pink" />
-                                    </div>
-                                    <div className="flex gap-3 mt-1.5">
-                                        <button type="button" onClick={() => setFormData(prev => ({ ...prev, coverImagePosition: { x: 50, y: 50 } }))} className="text-[10px] text-slate-500 hover:text-slate-700">Reset position</button>
-                                        <button type="button" onClick={() => setFormData(prev => ({ ...prev, coverImageScale: 1 }))} className="text-[10px] text-slate-500 hover:text-slate-700">Reset scale</button>
-                                    </div>
-                                </div>
-                            )}
                         </div>
                     </div>
                 </motion.div>
@@ -2045,6 +1994,11 @@ label={t('groupPage.debutEra')}
                                     )}
                                 </div>
                             </div>
+                            <button onClick={() => switchTab('awards')} className={cn("text-base sm:text-xl md:text-2xl lg:text-4xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'awards' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
+                                {activeTab === 'awards' && <motion.div layoutId="tab-icon" className="p-2 rounded-xl bg-amber-500/10 text-amber-500 shadow-inner"><Trophy size={20} /></motion.div>}
+                                Awards
+                                <span className="text-base md:text-xl opacity-30 ml-1">({(displayGroup?.awards || []).length})</span>
+                            </button>
                             <button onClick={() => switchTab('comments')} className={cn("text-base sm:text-xl md:text-2xl lg:text-4xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'comments' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
                                 {activeTab === 'comments' && <motion.div layoutId="tab-icon" className="p-2 rounded-xl bg-brand-blue/10 text-brand-blue shadow-inner"><MessageSquare size={20} fill="currentColor" /></motion.div>}
                                 {t('groupPage.fanTalk')}
@@ -2960,6 +2914,178 @@ label={t('groupPage.debutEra')}
                                     </motion.div>
                                 </>
                             )}
+                        </motion.div>
+                    ) : activeTab === 'awards' ? (
+                        <motion.div
+                            key="awards"
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className={cn(
+                                "p-6 md:p-8 rounded-[32px] border space-y-6",
+                                theme === 'dark' ? "bg-slate-900/40 border-white/5" : "bg-white border-slate-100 shadow-xl"
+                            )}
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-2.5 rounded-2xl bg-amber-500/10 text-amber-500">
+                                        <Trophy size={22} />
+                                    </div>
+                                    <div>
+                                        <h3 className={cn("text-xl font-black", theme === 'dark' ? "text-white" : "text-slate-900")}>
+                                            Awards &amp; Achievements
+                                        </h3>
+                                        <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
+                                            {(displayGroup?.awards || []).length} total awards
+                                        </p>
+                                    </div>
+                                </div>
+                                {isAdmin && (
+                                    <button
+                                        type="button"
+                                        onClick={async () => {
+                                            await onUpdateGroup(displayGroup.id, { awards: formData.awards || [] });
+                                            toast.success('Saved awards');
+                                        }}
+                                        className="px-4 py-2 rounded-xl bg-green-500 hover:bg-green-600 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors"
+                                    >
+                                        <Save size={14} /> Save Awards
+                                    </button>
+                                )}
+                            </div>
+
+                            {isAdmin && (
+                                <div className={cn(
+                                    "p-4 md:p-5 rounded-2xl border space-y-3",
+                                    theme === 'dark' ? "bg-slate-800/50 border-white/10" : "bg-slate-50 border-slate-200"
+                                )}>
+                                    <p className="text-xs font-black uppercase tracking-widest text-brand-pink">Add New Award</p>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                                        <input
+                                            type="text"
+                                            value={newAward.year || ''}
+                                            onChange={e => setNewAward(prev => ({ ...prev, year: e.target.value }))}
+                                            placeholder="Year (e.g. 2024)"
+                                            className={cn("p-2.5 rounded-xl border text-sm font-medium", theme === 'dark' ? "bg-slate-900 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900")}
+                                        />
+                                        <select
+                                            value={newAward.category || ''}
+                                            onChange={e => setNewAward(prev => ({ ...prev, category: e.target.value, show: '' }))}
+                                            className={cn("p-2.5 rounded-xl border text-sm font-medium", theme === 'dark' ? "bg-slate-900 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900")}
+                                        >
+                                            <option value="">Select Category</option>
+                                            {Object.keys(awardData || {}).map(cat => (
+                                                <option key={cat} value={cat}>{cat}</option>
+                                            ))}
+                                            <option value="K-Pop & Music Awards">K-Pop &amp; Music Awards</option>
+                                        </select>
+                                        <input
+                                            type="text"
+                                            list="group-award-shows"
+                                            value={newAward.show || ''}
+                                            onChange={e => setNewAward(prev => ({ ...prev, show: e.target.value }))}
+                                            placeholder="Award Show (e.g. MAMA)"
+                                            className={cn("p-2.5 rounded-xl border text-sm font-medium", theme === 'dark' ? "bg-slate-900 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900")}
+                                        />
+                                        <datalist id="group-award-shows">
+                                            {Object.keys(awardData?.[newAward.category] || {}).map(show => (
+                                                <option key={show} value={show} />
+                                            ))}
+                                        </datalist>
+                                        <input
+                                            type="text"
+                                            value={newAward.award || ''}
+                                            onChange={e => setNewAward(prev => ({ ...prev, award: e.target.value }))}
+                                            placeholder="Award Title (e.g. Song of the Year)"
+                                            className={cn("p-2.5 rounded-xl border text-sm font-medium", theme === 'dark' ? "bg-slate-900 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900")}
+                                        />
+                                    </div>
+                                    <div className="flex items-center justify-end gap-3">
+                                        {isAwardAdded && (
+                                            <span className="text-xs font-bold text-emerald-500 flex items-center gap-1">
+                                                <Check size={14} /> Added! (กด Save Awards เพื่อบันทึก)
+                                            </span>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (!formData.awards && displayGroup?.awards) {
+                                                    setFormData(prev => ({ ...prev, awards: [...displayGroup.awards, { ...newAward }] }));
+                                                    setNewAward(prev => ({ ...prev, award: '' }));
+                                                    setIsAwardAdded(true);
+                                                    setTimeout(() => setIsAwardAdded(false), 2000);
+                                                    return;
+                                                }
+                                                handleAddAward();
+                                            }}
+                                            disabled={!newAward.show || !newAward.award}
+                                            className="px-4 py-2 rounded-xl bg-brand-pink text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
+                                        >
+                                            <Plus size={14} /> Add Award
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {(() => {
+                                const list = isAdmin ? (formData.awards ?? displayGroup?.awards ?? []) : (displayGroup?.awards ?? []);
+                                if (!list.length) {
+                                    return (
+                                        <div className="py-12 text-center text-slate-400">
+                                            <Trophy size={40} className="mx-auto mb-3 opacity-30" />
+                                            <p className="text-sm font-bold">No awards recorded yet</p>
+                                        </div>
+                                    );
+                                }
+                                const byYear = {};
+                                list.forEach((a, idx) => {
+                                    const key = (typeof a === 'object' && a.year) ? String(a.year) : 'Other';
+                                    if (!byYear[key]) byYear[key] = [];
+                                    byYear[key].push({ a, idx });
+                                });
+                                const years = Object.keys(byYear).sort((a, b) => b.localeCompare(a));
+                                return (
+                                    <div className="space-y-6">
+                                        {years.map(year => (
+                                            <div key={year} className="space-y-3">
+                                                <h4 className="text-sm font-black uppercase tracking-widest text-amber-500 flex items-center gap-2">
+                                                    <span className="w-2 h-2 rounded-full bg-amber-500" />
+                                                    {year}
+                                                </h4>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                    {byYear[year].map(({ a, idx }) => (
+                                                        <div
+                                                            key={idx}
+                                                            className={cn(
+                                                                "p-4 rounded-2xl border flex items-start justify-between gap-3",
+                                                                theme === 'dark' ? "bg-slate-800/40 border-white/10" : "bg-slate-50 border-slate-200"
+                                                            )}
+                                                        >
+                                                            <div className="min-w-0">
+                                                                <p className="text-xs font-black uppercase tracking-wider text-brand-pink truncate">
+                                                                    {typeof a === 'object' ? (a.show || a.category || 'Award') : 'Award'}
+                                                                </p>
+                                                                <p className={cn("text-sm font-bold break-words", theme === 'dark' ? "text-white" : "text-slate-900")}>
+                                                                    {typeof a === 'object' ? a.award : String(a)}
+                                                                </p>
+                                                            </div>
+                                                            {isAdmin && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleRemoveAward(idx)}
+                                                                    className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/15 transition-colors shrink-0"
+                                                                    title="Remove award"
+                                                                >
+                                                                    <Trash2 size={14} />
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                );
+                            })()}
                         </motion.div>
                     ) : activeTab === 'comments' ? (
                         <motion.div

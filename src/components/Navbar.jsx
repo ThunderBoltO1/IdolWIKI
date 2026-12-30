@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Sparkles, Sun, Moon, Clock, Search, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { useTranslation } from '../context/LanguageContext';
+import { useTranslation, useLanguage } from '../context/LanguageContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { convertDriveLink } from '../lib/storage';
 import { cn } from '../lib/utils';
@@ -15,6 +15,7 @@ import { UserDropdown } from './UserDropdown';
 export function Navbar({ onAddClick, onAddGroupClick, onAddCompanyClick, onLoginClick, onProfileClick, onEditProfileClick, onHomeClick, onFavoritesClick, onNotificationClick, onManageUsersClick, onManageReportsClick, onManageCompaniesClick, onDashboardClick, searchTerm, onSearchChange, onLogoutRequest }) {
     const { user, isAdmin } = useAuth();
     const { theme, themeMode, toggleTheme } = useTheme();
+    const { lang, toggleLang } = useLanguage();
     const t = useTranslation();
     const navigate = useNavigate();
 
@@ -76,6 +77,24 @@ export function Navbar({ onAddClick, onAddGroupClick, onAddCompanyClick, onLogin
                 </div>
 
                 <div className="flex items-center gap-1 sm:gap-2 md:gap-4 shrink-0">
+                    {/* Language Switcher (TH / EN) */}
+                    <button
+                        type="button"
+                        onClick={toggleLang}
+                        className={cn(
+                            "px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all duration-300 active:scale-95 border",
+                            theme === 'dark'
+                                ? "bg-slate-900 text-slate-200 hover:bg-slate-800 border-white/10"
+                                : "bg-slate-100 text-slate-700 hover:bg-slate-200 border-slate-200"
+                        )}
+                        aria-label="Switch language"
+                        title={lang === 'th' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย'}
+                    >
+                        <span className={cn(lang === 'th' ? 'text-brand-pink' : 'opacity-50')}>TH</span>
+                        <span className="mx-1 opacity-30">/</span>
+                        <span className={cn(lang === 'en' ? 'text-brand-pink' : 'opacity-50')}>EN</span>
+                    </button>
+
                     {/* Theme Toggle */}
                     <button
                         onClick={toggleTheme}

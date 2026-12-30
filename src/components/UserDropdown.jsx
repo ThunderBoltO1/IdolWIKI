@@ -4,10 +4,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Settings, User, Star, LogOut, } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useTheme } from '../context/ThemeContext';
+import { useTranslation } from '../context/LanguageContext';
 import { convertDriveLink } from '../lib/storage';
 
 export function UserDropdown({ user, isAdmin, onProfileClick, onEditProfileClick, onFavoritesClick, onLogoutRequest }) {
     const { theme } = useTheme();
+    const t = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef(null);
     const navigate = useNavigate();
@@ -23,9 +25,9 @@ export function UserDropdown({ user, isAdmin, onProfileClick, onEditProfileClick
     }, []);
 
     const userMenuItems = [
-        { label: 'Profile', icon: User, action: onProfileClick },
-        { label: 'Edit Profile', icon: Settings, action: onEditProfileClick },
-        { label: 'Favorites', icon: Star, action: onFavoritesClick },
+        { label: t('userMenu.profile'), icon: User, action: onProfileClick },
+        { label: t('userMenu.editProfile'), icon: Settings, action: onEditProfileClick },
+        { label: t('userMenu.favorites'), icon: Star, action: onFavoritesClick },
     ];
 
     return (
@@ -81,7 +83,7 @@ export function UserDropdown({ user, isAdmin, onProfileClick, onEditProfileClick
                                         )}
                                     >
                                         <Settings size={16} />
-                                        <span>Manage</span>
+                                        <span>{t('userMenu.manage')}</span>
                                     </button>
                                 </>
                             )}
@@ -89,7 +91,7 @@ export function UserDropdown({ user, isAdmin, onProfileClick, onEditProfileClick
                         <div className={cn("p-2 border-t", theme === 'dark' ? "border-white/5" : "border-slate-100")}>
                             <button onClick={() => { onLogoutRequest(); setIsOpen(false); }} className={cn("w-full text-left px-3 py-2.5 rounded-xl text-sm font-bold flex items-center gap-3 transition-colors", theme === 'dark' ? "hover:bg-red-900/20 text-red-400" : "hover:bg-red-50 text-red-500")}>
                                 <LogOut size={16} />
-                                <span>Logout</span>
+                                <span>{t('userMenu.logout')}</span>
                             </button>
                         </div>
                     </motion.div>

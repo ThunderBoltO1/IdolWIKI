@@ -6,6 +6,7 @@ import {
     onAuthStateChanged,
     updateProfile,
     sendPasswordResetEmail,
+    verifyBeforeUpdateEmail,
     setPersistence,
     browserLocalPersistence,
     browserSessionPersistence,
@@ -231,6 +232,28 @@ export const AuthProvider = ({ children }) => {
         await reauthenticateWithCredential(currentUser, credential);
     };
 
+    /** เปลี่ยนอีเมลผ่าน Firebase Auth (ต้องยืนยันรหัสผ่านปัจจุบัน และยืนยันลิงก์ในอีเมลใหม่) */
+    const changeEmail = async (newEmail, currentPassword) => {
+        const currentUser = auth.currentUser;
+        if (!currentUser) throw new Error('กรุณาเข้าสู่ระบบ');
+        if (!currentUser.email) throw new Error('บัญชีนี้ไม่มีอีเมล');
+        const trimmedEmail = (newEmail || '').trim().toLowerCase();
+        if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+            throw new Error('รูปแบบอีเมลไม่ถูกต้อง');
+        }
+        if (trimmedEmail === currentUser.email.toLowerCase()) {
+            throw new Error('อีเมลใหม่ต้องไม่ซ้ำกับอีเมลปัจจุบัน');
+        }
+        if (!currentPassword) {
+            throw new Error('กรุณากรอกรหัสผ่านปัจจุบันเพื่อยืนยันตัวตน');
+        }
+
+        const credential = EmailAuthProvider.credential(currentUser.email, currentPassword);
+        await reauthenticateWithCredential(currentUser, credential);
+        await verifyBeforeUpdateEmail(currentUser, trimmedEmail);
+        await logActivity(currentUser.uid, 'request_email_change', { newEmail: trimmedEmail });
+    };
+
     const isAdmin = user?.role === 'admin';
 
     const value = {
@@ -242,7 +265,8 @@ export const AuthProvider = ({ children }) => {
         logout,
         isAdmin,
         resetPassword,
-        verifyAdminPassword
+        verifyAdminPassword,
+        changeEmail
     };
 
     return (

@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -10,13 +10,14 @@
   --color-brand-pink: #EC4899;
   --color-brand-blue: #3B82F6;
 
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-thai: 'Kanit', system-ui, sans-serif;
+  --font-sans: 'Inter', 'Noto Sans Thai', system-ui, sans-serif;
+  --font-thai: 'Inter', 'Noto Sans Thai', system-ui, sans-serif;
 }
 
 @layer base {
   body {
     @apply antialiased transition-colors duration-500 overflow-x-hidden;
+    font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
@@ -29,13 +30,9 @@
   }
 }
 
-/* Thai text helper */
-:lang(th) {
-  font-family: var(--font-thai);
-}
-
+/* Keep consistent font family & visual weight across EN and TH */
 .font-thai {
-  font-family: var(--font-thai);
+  font-family: var(--font-sans);
 }
 
 @layer utilities {

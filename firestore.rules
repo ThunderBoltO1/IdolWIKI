@@ -63,11 +63,16 @@ service cloud.firestore {
     // 5. ระบบคอมเมนต์ (Comments)
     match /comments/{commentId} {
       allow read: if true;
-      allow create: if signedIn();
+      allow create: if signedIn() && (
+        request.resource.data.targetType != 'user' ||
+        request.resource.data.targetId == request.auth.uid ||
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)/friends/$(request.resource.data.targetId)) ||
+        isAdmin()
+      );
       allow update: if signedIn() && (
         resource.data.userId == request.auth.uid || 
         isAdmin() ||
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy'])
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy', 'replies'])
       );
       allow delete: if signedIn() && (
         resource.data.userId == request.auth.uid || isAdmin()

@@ -684,6 +684,8 @@ function AppContent() {
       navigate(`/group/${notification.targetId}`);
     } else if (notification.targetType === 'idol') {
       navigate(`/idol/${notification.targetId}`);
+    } else if (notification.targetType === 'user' && notification.targetId) {
+      navigate(`/u/${notification.targetId}`);
     }
   };
 

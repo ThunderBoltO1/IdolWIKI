@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Edit2, Loader2, UserMinus, UserPlus, Check, Flag } from 'lucide-react';
-import { addDoc, collection, doc, getDoc, onSnapshot, query, serverTimestamp, where, deleteDoc, setDoc, increment, updateDoc } from 'firebase/firestore';
+import { ArrowLeft, Edit2, Loader2, UserMinus, UserPlus, Check, Flag, Reply, Send } from 'lucide-react';
+import { addDoc, arrayUnion, collection, doc, getDoc, onSnapshot, query, serverTimestamp, where, deleteDoc, setDoc, increment, updateDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { cn } from '../lib/utils';
 import { convertDriveLink } from '../lib/storage';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useLanguage, useTranslation } from '../context/LanguageContext';
 import { ConfirmationModal } from './ConfirmationModal';
 import { BackgroundShapes } from './BackgroundShapes';
 
@@ -29,6 +30,8 @@ export function PublicProfilePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { theme } = useTheme();
+  const { lang } = useLanguage();
+  const t = useTranslation();
 
   const normalizedUsername = useMemo(() => (username || '').toLowerCase().trim(), [username]);
 
@@ -44,8 +47,12 @@ export function PublicProfilePage() {
   const [friendCount, setFriendCount] = useState(0);
 
   const [wallPosts, setWallPosts] = useState([]);
+  const [postAuthors, setPostAuthors] = useState({});
   const [newPost, setNewPost] = useState('');
   const [posting, setPosting] = useState(false);
+  const [replyingToId, setReplyingToId] = useState(null);
+  const [replyText, setReplyText] = useState('');
+  const [replying, setReplying] = useState(false);
 
   // Modal State
   const [modalConfig, setModalConfig] = useState({
@@ -115,21 +122,23 @@ export function PublicProfilePage() {
   useEffect(() => {
     if (!profileUid) return;
 
-    const loadProfile = async () => {
-      try {
-        const profileDoc = await getDoc(doc(db, 'users', profileUid));
+    // ใช้ onSnapshot เพื่อให้อัปเดตรูปโปรไฟล์ ชื่อ bio และข้อมูลอื่น ๆ แบบ real-time ไม่ติด cache เก่าจาก IndexedDB
+    const unsubProfile = onSnapshot(
+      doc(db, 'users', profileUid),
+      (profileDoc) => {
         if (profileDoc.exists()) {
           setProfile({ uid: profileDoc.id, ...profileDoc.data() });
         } else {
           setProfile(null);
         }
-      } catch (err) {
+      },
+      (err) => {
         console.error('Load profile error:', err);
         setProfile(null);
       }
-    };
+    );
 
-    loadProfile();
+    return () => unsubProfile();
   }, [profileUid]);
 
   useEffect(() => {
@@ -157,9 +166,18 @@ export function PublicProfilePage() {
   }, [user?.uid, profileUid]);
 
   useEffect(() => {
-    // Read friendCount directly from the profile data
-    setFriendCount(profile?.friendCount || 0);
-  }, [profile]);
+    if (!profileUid) return;
+    if (isSelf && user?.uid) {
+      const unsubCount = onSnapshot(
+        collection(db, 'users', user.uid, 'friends'),
+        (snap) => setFriendCount(snap.size),
+        () => setFriendCount(profile?.friendCount || 0)
+      );
+      return () => unsubCount();
+    }
+    // ป้องกันกรณี friendCount ในเอกสารยังไม่อัปเดตแต่เป็นเพื่อนกันอยู่จริง
+    setFriendCount(Math.max(profile?.friendCount || 0, friendsDocExists ? 1 : 0));
+  }, [profile, profileUid, isSelf, user?.uid, friendsDocExists]);
 
   useEffect(() => {
     if (!profileUid) return;
@@ -189,11 +207,50 @@ export function PublicProfilePage() {
     return () => unsub();
   }, [profileUid]);
 
+  // ดึงรูปโปรไฟล์และชื่อล่าสุดของผู้โพสต์และผู้ตอบกลับแต่ละคนจาก users/{uid}
+  useEffect(() => {
+    const uids = new Set();
+    wallPosts.forEach((p) => {
+      if (p.userId) uids.add(p.userId);
+      (p.replies || []).forEach((r) => {
+        if (r.userId) uids.add(r.userId);
+      });
+    });
+    const missing = [...uids].filter((uid) => !postAuthors[uid]);
+    if (missing.length === 0) return;
+
+    let cancelled = false;
+    Promise.all(
+      missing.map(async (uid) => {
+        try {
+          const snap = await getDoc(doc(db, 'users', uid));
+          if (snap.exists()) {
+            const d = snap.data();
+            return [uid, { avatar: d.avatar || '', name: d.name || '', username: d.username || '' }];
+          }
+        } catch (_) {}
+        return [uid, null];
+      })
+    ).then((entries) => {
+      if (cancelled) return;
+      setPostAuthors((prev) => {
+        const next = { ...prev };
+        entries.forEach(([uid, data]) => {
+          if (data) next[uid] = data;
+        });
+        return next;
+      });
+    });
+
+    return () => { cancelled = true; };
+  }, [wallPosts, postAuthors]);
+
   const canPost = !!user?.uid && (isSelf || friendsDocExists);
 
   const handlePost = async () => {
     if (!canPost || !newPost.trim() || !profileUid) return;
 
+    const postText = newPost.trim();
     setPosting(true);
     try {
       await addDoc(collection(db, 'comments'), {
@@ -203,11 +260,33 @@ export function PublicProfilePage() {
         user: user.name || user.email || 'Anonymous',
         username: (user.username || '').toLowerCase().trim(),
         avatar: user.avatar || '',
-        text: newPost.trim(),
+        text: postText,
         createdAt: serverTimestamp(),
         likes: 0,
         likedBy: [],
       });
+
+      // แจ้งเตือนเจ้าของโปรไฟล์เมื่อมีคนอื่นมาโพสต์บนหน้าโปรไฟล์
+      if (!isSelf) {
+        try {
+          await addDoc(collection(db, 'notifications'), {
+            recipientId: profileUid,
+            senderId: user.uid,
+            senderName: user.name || user.username || user.email || 'Someone',
+            senderAvatar: user.avatar || '',
+            type: 'profile_post',
+            targetType: 'user',
+            targetId: (profile?.username || username || '').toLowerCase().trim(),
+            title: 'New wall post',
+            text: `${user.name || user.username || 'Someone'} posted on your profile: "${postText.slice(0, 80)}"`,
+            read: false,
+            createdAt: serverTimestamp(),
+          });
+        } catch (notifErr) {
+          console.warn('Failed to send profile post notification:', notifErr);
+        }
+      }
+
       setNewPost('');
     } catch (err) {
       console.error('Post wall error:', err);
@@ -219,6 +298,62 @@ export function PublicProfilePage() {
       });
     } finally {
       setPosting(false);
+    }
+  };
+
+  const handleReply = async (post) => {
+    const text = replyText.trim();
+    if (!canPost || !text || !user?.uid || !post?.id) return;
+
+    setReplying(true);
+    try {
+      const replyItem = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        userId: user.uid,
+        user: user.name || user.username || user.email || 'Anonymous',
+        username: (user.username || '').toLowerCase().trim(),
+        avatar: user.avatar || '',
+        text,
+        createdAt: Date.now(),
+      };
+
+      await updateDoc(doc(db, 'comments', post.id), {
+        replies: arrayUnion(replyItem),
+      });
+
+      // แจ้งเตือนเจ้าของโพสต์เมื่อมีคนอื่นมาตอบกลับ
+      if (post.userId && post.userId !== user.uid) {
+        try {
+          await addDoc(collection(db, 'notifications'), {
+            recipientId: post.userId,
+            senderId: user.uid,
+            senderName: user.name || user.username || user.email || 'Someone',
+            senderAvatar: user.avatar || '',
+            type: 'profile_reply',
+            targetType: 'user',
+            targetId: (profile?.username || username || '').toLowerCase().trim(),
+            title: 'New reply',
+            text: `${user.name || user.username || 'Someone'} replied to your post: "${text.slice(0, 80)}"`,
+            read: false,
+            createdAt: serverTimestamp(),
+          });
+        } catch (notifErr) {
+          console.warn('Failed to send reply notification:', notifErr);
+        }
+      }
+
+      setReplyText('');
+      setReplyingToId(null);
+    } catch (err) {
+      console.error('Reply error:', err);
+      setModalConfig({
+        isOpen: true,
+        title: lang === 'th' ? 'เกิดข้อผิดพลาด' : 'Error',
+        message: lang === 'th' ? 'ส่งคำตอบกลับไม่สำเร็จ' : 'Failed to send reply',
+        type: 'danger',
+      });
+    } finally {
+      setReplying(false);
     }
   };
 
@@ -400,7 +535,7 @@ export function PublicProfilePage() {
         </button>
 
         <div className={cn('text-xs font-bold', theme === 'dark' ? 'text-slate-400' : 'text-slate-500')}>
-          {isSelf ? 'Your profile wall' : `@${normalizedUsername}`}
+          {isSelf ? t('profile.yourWall') : `@${normalizedUsername}`}
         </div>
       </div>
 
@@ -443,7 +578,7 @@ export function PublicProfilePage() {
               </div>
 
               <p className={cn('mt-4 text-sm leading-relaxed whitespace-pre-wrap', theme === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
-                {profile?.bio || 'No bio yet'}
+                {profile?.bio || t('profile.noBioYet')}
               </p>
             </div>
 
@@ -453,7 +588,7 @@ export function PublicProfilePage() {
                 theme === 'dark' ? 'border-white/10 bg-slate-950/30' : 'border-slate-200 bg-slate-50'
               )}>
                 <div className={cn('text-[10px] font-black uppercase tracking-widest', theme === 'dark' ? 'text-slate-400' : 'text-slate-500')}>
-                  Friends
+                  {t('profile.friends')}
                 </div>
                 <div className={cn('mt-1 text-2xl font-black', theme === 'dark' ? 'text-white' : 'text-slate-900')}>
                   {friendCount}
@@ -469,11 +604,11 @@ export function PublicProfilePage() {
                     'border-transparent bg-brand-purple text-white hover:bg-brand-purple/90'
                   )}
                 >
-                  <Edit2 size={14} /> Edit profile
+                  <Edit2 size={14} /> {t('userMenu.editProfile')}
                 </button>
               ) : !user?.uid ? (
                 <div className={cn('text-xs font-bold', theme === 'dark' ? 'text-slate-400' : 'text-slate-500')}>
-                  Log in to add friends and post
+                  {t('profile.loginToPost')}
                 </div>
               ) : friendsDocExists ? (
                 <button
@@ -484,7 +619,7 @@ export function PublicProfilePage() {
                     theme === 'dark' ? 'border-red-500/50 text-red-400 hover:bg-red-500/10' : 'border-red-200 text-red-600 hover:bg-red-50'
                   )}
                 >
-                  <UserMinus size={14} /> Unfriend
+                  <UserMinus size={14} /> {t('profile.unfriend')}
                 </button>
               ) : hasPendingRequest ? (
                 <button
@@ -495,7 +630,7 @@ export function PublicProfilePage() {
                     theme === 'dark' ? 'border-white/10 text-white' : 'border-slate-200 text-slate-900'
                   )}
                 >
-                  <Check size={14} /> Request Sent
+                  <Check size={14} /> {t('profile.requestSent')}
                 </button>
               ) : (
                 <button
@@ -506,7 +641,7 @@ export function PublicProfilePage() {
                     'border-transparent bg-brand-pink text-white hover:bg-brand-pink/90'
                   )}
                 >
-                  <UserPlus size={14} /> Add Friend
+                  <UserPlus size={14} /> {t('profile.addFriend')}
                 </button>
               )}
 
@@ -519,7 +654,7 @@ export function PublicProfilePage() {
                     theme === 'dark' ? 'border-white/10 text-slate-400 hover:text-red-400 hover:bg-white/5' : 'border-slate-200 text-slate-500 hover:text-red-500 hover:bg-slate-50'
                   )}
                 >
-                  <Flag size={14} /> Report User
+                  <Flag size={14} /> {t('profile.reportUser')}
                 </button>
               )}
 
@@ -528,10 +663,10 @@ export function PublicProfilePage() {
                 theme === 'dark' ? 'border-white/10 bg-slate-950/30' : 'border-slate-200 bg-slate-50'
               )}>
                 <div className={cn('text-[10px] font-black uppercase tracking-widest', theme === 'dark' ? 'text-slate-400' : 'text-slate-500')}>
-                  Posting rules
+                  {t('profile.postingRules')}
                 </div>
                 <div className={cn('mt-2 text-xs font-medium leading-relaxed', theme === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
-                  {isSelf ? 'You can post on your own wall.' : friendsDocExists ? 'Friends can post on this wall.' : 'Add friend to post on this wall.'}
+                  {isSelf ? t('profile.ruleSelf') : friendsDocExists ? t('profile.ruleFriend') : t('profile.ruleNotFriend')}
                 </div>
               </div>
             </div>
@@ -548,13 +683,13 @@ export function PublicProfilePage() {
               theme === 'dark' ? 'border-white/10' : 'border-slate-200'
             )}>
               <div>
-                <h2 className={cn('text-sm font-black uppercase tracking-widest', theme === 'dark' ? 'text-white' : 'text-slate-900')}>Fan Talk Board</h2>
+                <h2 className={cn('text-sm font-black uppercase tracking-widest', theme === 'dark' ? 'text-white' : 'text-slate-900')}>{t('profile.fanTalkBoard')}</h2>
                 <div className={cn('mt-1 text-[10px] font-bold uppercase tracking-widest', theme === 'dark' ? 'text-slate-500' : 'text-slate-500')}>
-                  {wallPosts.length} posts
+                  {wallPosts.length} {t('profile.postsCount')}
                 </div>
               </div>
               <div className={cn('text-xs font-bold', theme === 'dark' ? 'text-slate-400' : 'text-slate-500')}>
-                {canPost ? 'You can post' : 'Read only'}
+                {canPost ? t('profile.youCanPost') : t('profile.readOnly')}
               </div>
             </div>
 
@@ -562,7 +697,7 @@ export function PublicProfilePage() {
               <textarea
                 value={newPost}
                 onChange={(e) => setNewPost(e.target.value)}
-                placeholder={canPost ? 'Write something...' : 'Add friend to post on this profile'}
+                placeholder={canPost ? t('profile.writeSomething') : t('profile.addFriendToPost')}
                 disabled={!canPost || posting}
                 rows={4}
                 className={cn(
@@ -585,9 +720,9 @@ export function PublicProfilePage() {
                   )}
                 >
                   {posting ? (
-                    <span className="inline-flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> Posting</span>
+                    <span className="inline-flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> {lang === 'th' ? 'กำลังโพสต์...' : 'Posting...'}</span>
                   ) : (
-                    'Post'
+                    t('profile.post')
                   )}
                 </button>
               </div>
@@ -599,7 +734,7 @@ export function PublicProfilePage() {
               'rounded-[32px] border p-10 text-center',
               theme === 'dark' ? 'bg-slate-900/40 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'
             )}>
-              <p className={cn('text-sm font-black uppercase tracking-widest', theme === 'dark' ? 'text-slate-400' : 'text-slate-500')}>No posts yet</p>
+              <p className={cn('text-sm font-black uppercase tracking-widest', theme === 'dark' ? 'text-slate-400' : 'text-slate-500')}>{t('profile.noPostsYet')}</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -620,7 +755,12 @@ export function PublicProfilePage() {
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-full overflow-hidden border shrink-0">
                         {(() => {
-                          const avatarUrl = convertDriveLink(post.avatar);
+                          const liveAuthor = (post.userId === profileUid && profile)
+                            ? profile
+                            : (post.userId === user?.uid && user)
+                              ? user
+                              : postAuthors[post.userId];
+                          const avatarUrl = convertDriveLink(liveAuthor?.avatar || post.avatar);
                           return avatarUrl ? (
                             <img
                               src={avatarUrl}
@@ -635,21 +775,31 @@ export function PublicProfilePage() {
                         })()}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const u = (post.username || '').toLowerCase().trim();
-                            if (!u) return;
-                            navigate(`/u/${u}`);
-                          }}
-                          className={cn(
-                            'text-sm font-black hover:underline truncate',
-                            theme === 'dark' ? 'text-white' : 'text-slate-900',
-                            !(post.username || '').trim() && 'pointer-events-none'
-                          )}
-                        >
-                          {post.user || 'Anonymous'}
-                        </button>
+                        {(() => {
+                          const liveAuthor = (post.userId === profileUid && profile)
+                            ? profile
+                            : (post.userId === user?.uid && user)
+                              ? user
+                              : postAuthors[post.userId];
+                          const displayName = liveAuthor?.name || post.user || 'Anonymous';
+                          const displayUsername = (liveAuthor?.username || post.username || '').toLowerCase().trim();
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!displayUsername) return;
+                                navigate(`/u/${displayUsername}`);
+                              }}
+                              className={cn(
+                                'text-sm font-black hover:underline truncate',
+                                theme === 'dark' ? 'text-white' : 'text-slate-900',
+                                !displayUsername && 'pointer-events-none'
+                              )}
+                            >
+                              {displayName}
+                            </button>
+                          );
+                        })()}
                         <div className={cn('mt-1 text-[10px] font-bold uppercase tracking-widest', theme === 'dark' ? 'text-slate-500' : 'text-slate-500')}>
                           {getRelativeTime(post.createdAt?.toMillis?.())}
                         </div>
@@ -667,6 +817,133 @@ export function PublicProfilePage() {
                   <div className={cn('p-6 text-sm leading-relaxed whitespace-pre-wrap', theme === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
                     {post.text}
                   </div>
+
+                  {/* Replies list */}
+                  {(post.replies || []).length > 0 && (
+                    <div className={cn(
+                      'px-6 pb-4 space-y-3 border-t pt-4',
+                      theme === 'dark' ? 'border-white/5 bg-slate-950/20' : 'border-slate-100 bg-slate-50/60'
+                    )}>
+                      {(post.replies || []).map((reply) => {
+                        const liveReplyAuthor = (reply.userId === profileUid && profile)
+                          ? profile
+                          : (reply.userId === user?.uid && user)
+                            ? user
+                            : postAuthors[reply.userId];
+                        const replyAvatarUrl = convertDriveLink(liveReplyAuthor?.avatar || reply.avatar);
+                        const replyName = liveReplyAuthor?.name || reply.user || 'Anonymous';
+                        const replyUsername = (liveReplyAuthor?.username || reply.username || '').toLowerCase().trim();
+                        return (
+                          <div key={reply.id} className="flex items-start gap-3">
+                            <div className="w-8 h-8 rounded-full overflow-hidden border shrink-0">
+                              {replyAvatarUrl ? (
+                                <img
+                                  src={replyAvatarUrl}
+                                  alt=""
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    e.target.onerror = null;
+                                    e.target.src = '';
+                                  }}
+                                />
+                              ) : null}
+                            </div>
+                            <div className={cn(
+                              'flex-1 min-w-0 rounded-2xl px-4 py-2.5 border',
+                              theme === 'dark' ? 'bg-slate-900/60 border-white/10' : 'bg-white border-slate-200'
+                            )}>
+                              <div className="flex items-center justify-between gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => replyUsername && navigate(`/u/${replyUsername}`)}
+                                  className={cn(
+                                    'text-xs font-black hover:underline truncate',
+                                    theme === 'dark' ? 'text-white' : 'text-slate-900',
+                                    !replyUsername && 'pointer-events-none'
+                                  )}
+                                >
+                                  {replyName}
+                                </button>
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
+                                  {getRelativeTime(reply.createdAt)}
+                                </span>
+                              </div>
+                              <p className={cn('text-sm mt-1 whitespace-pre-wrap break-words', theme === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
+                                {reply.text}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Reply action & inline form */}
+                  {canPost && (
+                    <div className={cn(
+                      'px-6 py-3 border-t',
+                      theme === 'dark' ? 'border-white/5' : 'border-slate-100'
+                    )}>
+                      {replyingToId === post.id ? (
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={replyText}
+                            onChange={(e) => setReplyText(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault();
+                                handleReply(post);
+                              }
+                            }}
+                            placeholder={lang === 'th' ? 'เขียนข้อความตอบกลับ...' : 'Write a reply...'}
+                            autoFocus
+                            className={cn(
+                              'flex-1 rounded-xl px-3.5 py-2 text-sm border focus:outline-none focus:border-brand-pink',
+                              theme === 'dark' ? 'bg-slate-950/40 border-white/10 text-white placeholder:text-slate-500' : 'bg-slate-50 border-slate-200 text-slate-900 placeholder:text-slate-400'
+                            )}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReplyingToId(null);
+                              setReplyText('');
+                            }}
+                            className={cn(
+                              'px-3 py-2 rounded-xl text-xs font-bold border',
+                              theme === 'dark' ? 'border-white/10 text-slate-300 hover:bg-white/5' : 'border-slate-200 text-slate-600 hover:bg-slate-100'
+                            )}
+                          >
+                            {lang === 'th' ? 'ยกเลิก' : 'Cancel'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={replying || !replyText.trim()}
+                            onClick={() => handleReply(post)}
+                            className="px-3.5 py-2 rounded-xl bg-brand-pink text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {replying ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
+                            {lang === 'th' ? 'ส่ง' : 'Send'}
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReplyingToId(post.id);
+                            setReplyText('');
+                          }}
+                          className={cn(
+                            'inline-flex items-center gap-1.5 text-xs font-bold transition-colors',
+                            theme === 'dark' ? 'text-slate-400 hover:text-brand-pink' : 'text-slate-500 hover:text-brand-pink'
+                          )}
+                        >
+                          <Reply size={14} />
+                          {lang === 'th' ? 'ตอบกลับ' : 'Reply'}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </motion.div>
               ))}
             </div>

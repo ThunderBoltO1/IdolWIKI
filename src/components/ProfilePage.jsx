@@ -2,7 +2,8 @@ import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { User, Globe, Save, ArrowLeft, CheckCircle2, Mail, Info, Loader2, Trash2, Upload, RotateCcw, Settings, Facebook, Youtube, Instagram, Star, Music } from 'lucide-react';
+import { useTranslation } from '../context/LanguageContext';
+import { User, Globe, Save, ArrowLeft, CheckCircle2, Mail, Lock, Info, Loader2, Trash2, Upload, RotateCcw, Settings, Facebook, Youtube, Instagram, Star, Music } from 'lucide-react';
 import { cn, restorePageScroll } from '../lib/utils';
 import { convertDriveLink } from '../lib/storage';
 import { uploadImage, deleteImage, validateFile, compressImage } from '../lib/upload';
@@ -23,8 +24,9 @@ const TiktokIcon = ({ size = 24, className }) => (
 );
 
 export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onFavoriteIdol, onEditIdol }) => {
-    const { user, updateUser } = useAuth();
+    const { user, updateUser, changeEmail } = useAuth();
     const { theme } = useTheme();
+    const t = useTranslation();
     const toast = useToast();
     const [formData, setFormData] = useState({
         name: user?.name || '',
@@ -61,12 +63,42 @@ export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onF
     const [uploadProgress, setUploadProgress] = useState(0);
     const fileInputRef = useRef(null);
 
+    // Change email states
+    const [showChangeEmail, setShowChangeEmail] = useState(false);
+    const [newEmail, setNewEmail] = useState('');
+    const [currentPasswordForEmail, setCurrentPasswordForEmail] = useState('');
+    const [changingEmail, setChangingEmail] = useState(false);
+
+    const handleChangeEmail = async () => {
+        setChangingEmail(true);
+        try {
+            await changeEmail(newEmail, currentPasswordForEmail);
+            toast.success('ส่งลิงก์ยืนยันไปยังอีเมลใหม่แล้ว กรุณาตรวจสอบกล่องจดหมายเพื่อยืนยันการเปลี่ยนอีเมล');
+            setNewEmail('');
+            setCurrentPasswordForEmail('');
+            setShowChangeEmail(false);
+        } catch (err) {
+            if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+                toast.error('รหัสผ่านปัจจุบันไม่ถูกต้อง');
+            } else if (err.code === 'auth/email-already-in-use') {
+                toast.error('อีเมลนี้ถูกใช้งานแล้ว');
+            } else if (err.code === 'auth/requires-recent-login') {
+                toast.error('กรุณาเข้าสู่ระบบใหม่อีกครั้งก่อนเปลี่ยนอีเมล');
+            } else {
+                toast.error(err.message || 'เปลี่ยนอีเมลไม่สำเร็จ');
+            }
+        } finally {
+            setChangingEmail(false);
+        }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
         setSuccess(false);
         try {
-            await updateUser(formData);
+            const { email: _ignoredEmail, ...safeData } = formData;
+            await updateUser(safeData);
             setSuccess(true);
             setTimeout(() => setSuccess(false), 3000);
         } catch (err) {
@@ -277,17 +309,17 @@ export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onF
                                         className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-colors text-xs font-black uppercase tracking-widest border border-red-500/20"
                                     >
                                         <Trash2 size={14} />
-                                        Remove
+                                        {t('profile.remove')}
                                     </button>
                                 )}
                                 {formData.avatar !== (user?.avatar || '') && (
                                     <button
                                         type="button"
                                         onClick={() => setFormData(prev => ({ ...prev, avatar: user?.avatar || '' }))}
-                                        className={cn("flex items-center gap-2 px-4 py-2rounded-xl transition-colors text-xs font-black uppercase tracking-widest border", theme === 'dark' ? "bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white border-white/10" : "bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900 border-slate-200")}
+                                        className={cn("flex items-center gap-2 px-4 py-2 rounded-xl transition-colors text-xs font-black uppercase tracking-widest border", theme === 'dark' ? "bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white border-white/10" : "bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900 border-slate-200")}
                                     >
                                         <RotateCcw size={14} />
-                                        Reset
+                                        {t('profile.reset')}
                                     </button>
                                 )}
                             </div>
@@ -298,7 +330,7 @@ export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onF
                             <div className="space-y-3">
                                 <div className="flex items-center justify-between">
                                     <label className={cn("text-xs uppercase font-black tracking-[0.2em] flex items-center gap-2", theme === 'dark' ? "text-slate-500" : "text-slate-400")}>
-                                        <Globe size={14} /> Avatar Image
+                                        <Globe size={14} /> {t('profile.avatarImage')}
                                     </label>
                                     <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept="image/*" />
                                     <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isUploading} className={cn(
@@ -309,7 +341,7 @@ export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onF
                                         isUploading && "opacity-50 cursor-not-allowed"
                                     )}>
                                         {isUploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                                        {isUploading ? `${Math.round(uploadProgress)}%` : 'Upload'}
+                                        {isUploading ? `${Math.round(uploadProgress)}%` : t('profile.upload')}
                                     </button>
                                 </div>
                                 <input
@@ -326,7 +358,7 @@ export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onF
                             </div>
 
                             <p className={cn("text-xs", theme === 'dark' ? "text-slate-500" : "text-slate-400")}>
-                                Upload from your device or paste a URL. Maximum file size: 5MB
+                                {t('profile.uploadHint')}
                             </p>
                         </div>
                     </div>
@@ -340,13 +372,13 @@ export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onF
                             'text-xs font-black uppercase tracking-[0.25em] mb-6',
                             theme === 'dark' ? 'text-slate-400' : 'text-slate-500'
                         )}>
-                            Profile Information
+                            {t('profile.profileInfo')}
                         </h3>
 
                         <div className="grid gap-6 md:grid-cols-2">
                             <InputGroup
                                 icon={User}
-                                label="Display Name"
+                                label={t('profile.displayName')}
                                 name="name"
                                 value={formData.name}
                                 onChange={e => setFormData(prev => ({ ...prev, name: e.target.value }))}
@@ -354,21 +386,100 @@ export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onF
                                 placeholder="e.g. K-Pop Fan #1"
                             />
 
-                            <InputGroup
-                                icon={Mail}
-                                label="Email Address"
-                                name="email"
-                                type="email"
-                                value={formData.email}
-                                onChange={e => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                                theme={theme}
-                                placeholder="your@email.com"
-                            />
+                            <div className="space-y-2">
+                                <label className={cn("text-xs uppercase font-black tracking-[0.2em] flex items-center justify-between gap-2", theme === 'dark' ? "text-slate-500" : "text-slate-400")}>
+                                    <span className="flex items-center gap-2"><Mail size={14} /> {t('profile.emailAddress')}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowChangeEmail(prev => !prev)}
+                                        className="text-[11px] font-bold text-brand-pink hover:underline normal-case tracking-normal"
+                                    >
+                                        {showChangeEmail ? t('common.cancel') : t('profile.changeEmail')}
+                                    </button>
+                                </label>
+                                <input
+                                    type="email"
+                                    value={formData.email}
+                                    readOnly
+                                    className={cn(
+                                        "w-full rounded-2xl p-4 border-2 text-sm font-bold opacity-75 cursor-not-allowed",
+                                        theme === 'dark'
+                                            ? "bg-slate-950/30 border-white/10 text-slate-300"
+                                            : "bg-slate-100 border-slate-200 text-slate-600"
+                                    )}
+                                />
+                            </div>
+
+                            {showChangeEmail && (
+                                <div className={cn(
+                                    "md:col-span-2 p-5 rounded-2xl border space-y-4",
+                                    theme === 'dark' ? "bg-slate-950/40 border-brand-pink/30" : "bg-pink-50/40 border-brand-pink/20"
+                                )}>
+                                    <div>
+                                        <p className="text-xs font-black uppercase tracking-widest text-brand-pink">{t('profile.changeEmailTitle')}</p>
+                                        <p className={cn("text-xs mt-1", theme === 'dark' ? "text-slate-400" : "text-slate-500")}>
+                                            {t('profile.changeEmailHint')}
+                                        </p>
+                                    </div>
+                                    <div className="grid gap-4 md:grid-cols-2">
+                                        <div className="space-y-1.5">
+                                            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{t('profile.newEmail')}</label>
+                                            <input
+                                                type="email"
+                                                value={newEmail}
+                                                onChange={e => setNewEmail(e.target.value)}
+                                                placeholder="new@email.com"
+                                                className={cn(
+                                                    "w-full rounded-xl p-3 border text-sm font-medium focus:outline-none focus:border-brand-pink",
+                                                    theme === 'dark' ? "bg-slate-900 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900"
+                                                )}
+                                            />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                                <Lock size={12} /> {t('profile.currentPassword')}
+                                            </label>
+                                            <input
+                                                type="password"
+                                                value={currentPasswordForEmail}
+                                                onChange={e => setCurrentPasswordForEmail(e.target.value)}
+                                                placeholder="••••••••"
+                                                className={cn(
+                                                    "w-full rounded-xl p-3 border text-sm font-medium focus:outline-none focus:border-brand-pink",
+                                                    theme === 'dark' ? "bg-slate-900 border-white/10 text-white" : "bg-white border-slate-200 text-slate-900"
+                                                )}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="flex justify-end gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setShowChangeEmail(false);
+                                                setNewEmail('');
+                                                setCurrentPasswordForEmail('');
+                                            }}
+                                            className={cn("px-4 py-2 rounded-xl text-xs font-bold border", theme === 'dark' ? "border-white/10 text-slate-300 hover:bg-white/5" : "border-slate-200 text-slate-600 hover:bg-slate-100")}
+                                        >
+                                            {t('common.cancel')}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            disabled={changingEmail || !newEmail.trim() || !currentPasswordForEmail}
+                                            onClick={handleChangeEmail}
+                                            className="px-4 py-2 rounded-xl bg-brand-pink text-white text-xs font-bold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                                        >
+                                            {changingEmail && <Loader2 size={14} className="animate-spin" />}
+                                            {t('profile.sendVerification')}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
 
                             <div className="md:col-span-2 space-y-3">
                                 <label className={cn("text-xs uppercase font-black tracking-[0.2em] flex items-center gap-2", theme === 'dark' ? "text-slate-500" : "text-slate-400")}>
                                     <Info size={14} />
-                                    Personal Bio
+                                    {t('profile.personalBio')}
                                 </label>
                                 <textarea
                                     value={formData.bio}
@@ -394,7 +505,7 @@ export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onF
                             'text-xs font-black uppercase tracking-[0.25em] mb-6',
                             theme === 'dark' ? 'text-slate-400' : 'text-slate-500'
                         )}>
-                            Social Media
+                            {t('profile.socialMedia')}
                         </h3>
 
                         <div className="grid gap-6 md:grid-cols-2">

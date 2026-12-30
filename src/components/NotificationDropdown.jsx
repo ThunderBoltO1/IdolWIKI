@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bell, Check, AlertCircle, Heart, Trash2 } from 'lucide-react';
+import { Bell, Check, AlertCircle, Heart, Trash2, Megaphone, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../context/LanguageContext';
@@ -15,7 +16,23 @@ export function NotificationDropdown({ onNotificationClick }) {
     const t = useTranslation();
     const [notifications, setNotifications] = useState([]);
     const [isOpen, setIsOpen] = useState(false);
+    const [broadcastBanner, setBroadcastBanner] = useState(null);
+    const broadcastTimerRef = useRef(null);
     const dropdownRef = useRef(null);
+
+    const dismissBroadcast = () => {
+        if (broadcastTimerRef.current) {
+            clearTimeout(broadcastTimerRef.current);
+            broadcastTimerRef.current = null;
+        }
+        setBroadcastBanner(null);
+    };
+
+    useEffect(() => {
+        return () => {
+            if (broadcastTimerRef.current) clearTimeout(broadcastTimerRef.current);
+        };
+    }, []);
 
     useEffect(() => {
         if (!user) return;
@@ -36,11 +53,27 @@ export function NotificationDropdown({ onNotificationClick }) {
             setNotifications(notifs);
 
             if (!isInitialLoad) {
-                const hasNew = snapshot.docChanges().some(change => change.type === 'added');
-                if (hasNew) {
+                const addedChanges = snapshot.docChanges().filter(change => change.type === 'added');
+                if (addedChanges.length > 0) {
                     const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
                     audio.volume = 0.5;
                     audio.play().catch(e => console.error('Audio play failed', e));
+
+                    // ถ้าเป็นประกาศจาก Admin Broadcast ให้เด้งเป็นแท็บแจ้งเตือนบนหน้าจอ 3 วินาที แล้วหายไปอยู่ในกระดิ่ง
+                    const adminMsgChange = addedChanges.find(c => c.doc.data()?.type === 'admin_message');
+                    if (adminMsgChange) {
+                        const data = adminMsgChange.doc.data();
+                        setBroadcastBanner({
+                            id: adminMsgChange.doc.id,
+                            title: data.senderName || 'Admin Broadcast',
+                            text: data.text || data.message || '',
+                        });
+                        if (broadcastTimerRef.current) clearTimeout(broadcastTimerRef.current);
+                        broadcastTimerRef.current = setTimeout(() => {
+                            setBroadcastBanner(null);
+                            broadcastTimerRef.current = null;
+                        }, 10000);
+                    }
                 }
             }
             isInitialLoad = false;
@@ -163,6 +196,64 @@ export function NotificationDropdown({ onNotificationClick }) {
 
     return (
         <div className="relative" ref={dropdownRef}>
+            {typeof document !== 'undefined' && createPortal(
+                <AnimatePresence>
+                    {broadcastBanner && (
+                        <motion.div
+                            key={broadcastBanner.id}
+                            initial={{ opacity: 0, y: -40, scale: 0.96 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -30, scale: 0.96 }}
+                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                            onClick={() => {
+                                dismissBroadcast();
+                                setIsOpen(true);
+                            }}
+                            className={cn(
+                                "fixed top-20 left-1/2 -translate-x-1/2 z-[120] w-[calc(100%-2rem)] max-w-md rounded-2xl border shadow-2xl overflow-hidden cursor-pointer backdrop-blur-xl",
+                                theme === 'dark'
+                                    ? "bg-slate-900/95 border-brand-pink/40 text-white"
+                                    : "bg-white/95 border-brand-pink/30 text-slate-900"
+                            )}
+                            role="alert"
+                        >
+                            <div className="flex items-start gap-3 p-4">
+                                <div className="p-2 rounded-xl bg-gradient-to-br from-brand-pink to-brand-purple text-white shrink-0">
+                                    <Megaphone size={18} />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-[11px] font-black uppercase tracking-widest text-brand-pink">
+                                        {broadcastBanner.title}
+                                    </p>
+                                    <p className={cn("text-sm font-semibold mt-0.5 break-words line-clamp-3", theme === 'dark' ? "text-slate-100" : "text-slate-800")}>
+                                        {broadcastBanner.text}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        dismissBroadcast();
+                                    }}
+                                    className={cn("p-1 rounded-lg transition-colors shrink-0", theme === 'dark' ? "hover:bg-white/10 text-slate-400" : "hover:bg-slate-100 text-slate-500")}
+                                    aria-label="Close announcement"
+                                >
+                                    <X size={16} />
+                                </button>
+                            </div>
+                            {/* 3-second countdown bar */}
+                            <motion.div
+                                initial={{ scaleX: 1 }}
+                                animate={{ scaleX: 0 }}
+                                transition={{ duration: 10, ease: 'linear' }}
+                                style={{ transformOrigin: 'left' }}
+                                className="h-1 w-full bg-gradient-to-r from-brand-pink to-brand-purple"
+                            />
+                        </motion.div>
+                    )}
+                </AnimatePresence>,
+                document.body
+            )}
             <button
                 onClick={() => setIsOpen(!isOpen)}
                 className={cn(

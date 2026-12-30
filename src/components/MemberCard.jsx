@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, useMotionValue, useSpring, useTransform, useAnimation } from 'framer-motion';
-import { Star, ChevronRight, Edit2, Trash2 } from 'lucide-react';
-import { cn } from '../../lib/utils';
-import { useTheme } from '../../context/ThemeContext';
-import { useAuth } from '../../context/AuthContext';
-import { convertDriveLink } from '../../lib/storage';
+import { motion, useAnimation } from 'framer-motion';
+import { Star, ChevronRight, Trash2, Users } from 'lucide-react';
+import { cn } from '../lib/utils';
+import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
+import { convertDriveLink } from '../lib/storage';
 
 function usePrevious(value) {
     const ref = useRef();
@@ -14,19 +14,10 @@ function usePrevious(value) {
     return ref.current;
 }
 
-export const MemberCard = React.memo(function MemberCard({ member, onClick, onImageClick, id, onSearchPosition, onFavorite, onEdit, onRemove }) {
+export const MemberCard = React.memo(function MemberCard({ member, onClick, onImageClick, id, onSearchPosition, onFavorite, onRemove }) {
     const { theme } = useTheme();
     const { user } = useAuth();
-    const [glowPos, setGlowPos] = useState({ x: 50, y: 50 });
-
-    const x = useMotionValue(0);
-    const y = useMotionValue(0);
-    const mouseX = useSpring(x, { stiffness: 500, damping: 50 });
-    const mouseY = useSpring(y, { stiffness: 500, damping: 50 });
-    const rotateX = useTransform(mouseY, [-0.5, 0.5], [25, -25]);
-    const rotateY = useTransform(mouseX, [-0.5, 0.5], [-25, 25]);
-    const imgX = useTransform(mouseX, [-0.5, 0.5], [-15, 15]);
-    const imgY = useTransform(mouseY, [-0.5, 0.5], [-15, 15]);
+    const [imageError, setImageError] = useState(false);
 
     const controls = useAnimation();
     const prevIsFavorite = usePrevious(member.isFavorite);
@@ -34,9 +25,9 @@ export const MemberCard = React.memo(function MemberCard({ member, onClick, onIm
     useEffect(() => {
         if (member.isFavorite && !prevIsFavorite) {
             controls.start({
-                scale: [1, 1.5, 1.2, 1.5, 1.2],
-                rotate: [0, -10, 10, -10, 0],
-                transition: { duration: 0.5, ease: "easeInOut" }
+                scale: [1, 1.35, 1.1],
+                rotate: [0, -10, 10, 0],
+                transition: { duration: 0.4, ease: "easeInOut" }
             });
         }
     }, [member.isFavorite, prevIsFavorite, controls]);
@@ -46,88 +37,148 @@ export const MemberCard = React.memo(function MemberCard({ member, onClick, onIm
         if (onSearchPosition) onSearchPosition(pos);
     };
 
-    const handleFavoriteClick = e => {
+    const handleFavoriteClick = (e) => {
         e.stopPropagation();
-        onFavorite();
+        if (onFavorite) onFavorite();
     };
 
-    const handleEditClick = e => {
-        e.stopPropagation();
-        onEdit();
-    };
-
-    const getPositionStyle = (position) => {
+    const getPositionStyle = () => {
         return theme === 'dark'
-            ? "bg-slate-800/80 text-slate-500 border-white/5 group-hover:border-brand-pink/20"
-            : "bg-slate-50 text-slate-400 border-slate-100 group-hover:border-brand-pink/10";
+            ? "bg-slate-800/80 text-slate-400 border-white/5 group-hover:border-brand-pink/25"
+            : "bg-slate-50 text-slate-600 border-slate-200 group-hover:border-brand-pink/20";
     };
+
+    const isInactive = ['inactive', 'former'].includes(member.status?.toLowerCase());
+    const imgSrc = convertDriveLink(member.image, 400);
 
     return (
         <motion.div
             id={id}
+            role="button"
+            tabIndex={0}
             variants={{
-                hidden: { opacity: 0, y: 30, scale: 0.95 },
-                show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 300, damping: 30 } }
+                hidden: { opacity: 0, y: 20, scale: 0.96 },
+                show: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 320, damping: 28 } }
             }}
-            whileInView={{ scale: [1, 1.03, 1] }}
-            onClick={() => { if (onClick) { onClick(member); } }}
-            className={cn("relative group rounded-3xl overflow-hidden cursor-pointer transition-all duration-500 min-h-[280px]", ['inactive', 'former'].includes(member.status?.toLowerCase()) && "opacity-60 saturate-[0.8] hover:opacity-100 hover:saturate-100", theme === 'dark' ? "bg-slate-900/40 border border-white/10 hover:border-brand-pink/30" : "bg-white border-slate-100 shadow-xl shadow-slate-200/50 hover:shadow-2xl hover:border-slate-200")}
+            onClick={() => { if (onClick) onClick(member); }}
+            onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    if (onClick) onClick(member);
+                }
+            }}
+            className={cn(
+                "relative group rounded-3xl p-4 sm:p-5 overflow-hidden cursor-pointer transition-all duration-300 border focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-pink",
+                isInactive && "opacity-75 saturate-[0.8] hover:opacity-100 hover:saturate-100",
+                theme === 'dark'
+                    ? "bg-slate-900/50 border-white/10 hover:border-brand-pink/30"
+                    : "bg-white border-slate-200/80 shadow-lg shadow-slate-200/50 hover:shadow-xl hover:border-slate-300"
+            )}
         >
-            <div className="absolute top-0 right-0 w-48 h-48 bg-brand-pink/5 rounded-full blur-[90px] -mr-24 -mt-24 transition-all duration-700 group-hover:bg-brand-pink/20" />
-            <div className="flex flex-col sm:flex-row items-center gap-6 md:gap-10 relative z-10 h-full">
-                <motion.div style={{ rotateX, rotateY, perspective: 1000 }} className="relative shrink-0 cursor-zoom-in min-w-0" onClick={(e) => { e.stopPropagation(); onImageClick && onImageClick(member.image); }}>
-                    <div className="absolute inset-0 bg-brand-pink blur-3xl opacity-0 group-hover:opacity-20 transition-opacity duration-500 rounded-2xl" />
-                    <motion.div style={{ x: imgX, y: imgY }} className="relative z-10">
-                        <img src={convertDriveLink(member.image)} alt={member.name} loading="lazy" className={cn("w-36 h-48 md:w-48 md:h-64 rounded-2xl object-cover object-center border-4 border-white/10 shadow-xl transition-all duration-700 group-hover:scale-105", ['inactive', 'former'].includes(member.status?.toLowerCase()) && "opacity-80 group-hover:opacity-100")} />
-                        {['inactive', 'former'].includes(member.status?.toLowerCase()) && (
-                            <div className="absolute top-4 left-4 z-20 overflow-hidden ring-1 ring-white/20 dark:ring-white/10 rounded-xl shadow-2xl skew-x-[-12deg]">
-                                <div className="flex items-center gap-2 px-4 py-2 bg-white/10 dark:bg-black/40 backdrop-blur-xl text-white border-l-4 border-amber-400/80">
-                                    <div className="relative flex h-2 w-2">
-                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-                                    </div>
-                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] leading-none text-amber-200/90 italic">Inactive</span>
-                                </div>
+            <div className="absolute top-0 right-0 w-40 h-40 bg-brand-pink/5 rounded-full blur-2xl -mr-20 -mt-20 transition-colors duration-500 group-hover:bg-brand-pink/15 pointer-events-none" />
+
+            <div className="flex flex-col sm:flex-row items-center gap-5 md:gap-8 relative z-10 h-full">
+                {/* Portrait */}
+                <div
+                    className="relative shrink-0 cursor-zoom-in"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        if (onImageClick) onImageClick(member.image);
+                    }}
+                >
+                    {imgSrc && !imageError ? (
+                        <img
+                            src={imgSrc}
+                            alt={member.name}
+                            loading="lazy"
+                            decoding="async"
+                            onError={() => setImageError(true)}
+                            className="w-36 h-48 sm:w-40 sm:h-52 md:w-44 md:h-56 rounded-2xl object-cover object-top border-2 border-white/10 shadow-lg transition-transform duration-500 group-hover:scale-[1.03]"
+                        />
+                    ) : (
+                        <div className="w-36 h-48 sm:w-40 sm:h-52 md:w-44 md:h-56 rounded-2xl flex items-center justify-center bg-slate-800 text-slate-500 border-2 border-white/10">
+                            <Users size={32} className="opacity-40" />
+                        </div>
+                    )}
+
+                    {isInactive && (
+                        <div className="absolute top-2.5 left-2.5 z-20 overflow-hidden ring-1 ring-white/20 rounded-lg shadow-lg skew-x-[-10deg]">
+                            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-black/60 backdrop-blur-md text-white border-l-3 border-amber-400">
+                                <span className="relative flex h-1.5 w-1.5 shrink-0">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                                    <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500"></span>
+                                </span>
+                                <span className="text-[9px] font-black uppercase tracking-[0.18em] leading-none text-amber-200 italic">Inactive</span>
                             </div>
-                        )}
-                    </motion.div>
-                    <div className="absolute top-4 right-4 z-20 flex flex-col gap-2">
-                        {user && (
-                            <motion.button type="button" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.9 }} onClick={handleFavoriteClick} className={cn("p-2.5 rounded-full bg-black/40 backdrop-blur-md border transition-all duration-300", member.isFavorite ? "border-yellow-400/50 text-yellow-400" : "border-white/10 text-white hover:text-yellow-400 hover:border-yellow-400/30")} title={member.isFavorite ? "Unfavorite" : "Favorite"}>
-                                <motion.div animate={controls}>
-                                    <Star size={18} className={cn("transition-colors duration-200", member.isFavorite ? "fill-yellow-400 text-yellow-400" : "fill-transparent stroke-current")} />
-                                </motion.div>
-                            </motion.button>
-                        )}
-                    </div>
-                </motion.div>
+                        </div>
+                    )}
 
-                {onRemove && (
-                    <div className="absolute bottom-4 right-4 z-20">
-                        <motion.button type="button" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={(e) => { e.stopPropagation(); onRemove(member); }} className={cn("flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors", theme === 'dark' ? "bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-400/30" : "bg-red-50 text-red-600 hover:bg-red-100 border border-red-200")} title="Remove from group">
-                            <Trash2 size={16} /> Remove
+                    {user && onFavorite && (
+                        <motion.button
+                            type="button"
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.9 }}
+                            onClick={handleFavoriteClick}
+                            className={cn(
+                                "absolute top-2.5 right-2.5 z-20 p-2 rounded-full bg-black/45 backdrop-blur-md border transition-colors",
+                                member.isFavorite ? "border-yellow-400/50 text-yellow-400" : "border-white/10 text-white hover:text-yellow-400 hover:border-yellow-400/30"
+                            )}
+                            title={member.isFavorite ? "Unfavorite" : "Favorite"}
+                        >
+                            <motion.div animate={controls}>
+                                <Star size={16} className={cn("transition-colors duration-200", member.isFavorite ? "fill-yellow-400 text-yellow-400" : "fill-transparent stroke-current")} />
+                            </motion.div>
                         </motion.button>
-                    </div>
-                )}
+                    )}
+                </div>
 
-                <div className="flex-1 space-y-3 min-w-0 flex flex-col justify-center">
-                    <p className="text-[15px] text-brand-pink font-black uppercase tracking-widest" title={(member.positions && member.positions[0]) || 'Member'}>
+                {/* Details */}
+                <div className="flex-1 space-y-2 min-w-0 text-center sm:text-left">
+                    <p className="text-xs sm:text-sm text-brand-pink font-black uppercase tracking-widest truncate">
                         {(member.positions && member.positions[0]) || 'Member'}
                     </p>
-                    <h4 className={cn("text-2xl md:text-3xl lg:text-4xl font-black transition-colors leading-tight tracking-tight", theme === 'dark' ? "text-white group-hover:text-brand-pink" : "text-slate-900 group-hover:text-brand-pink")}>
+                    <h4 className={cn(
+                        "text-xl sm:text-2xl md:text-3xl font-black transition-colors leading-tight tracking-tight break-words",
+                        theme === 'dark' ? "text-white group-hover:text-brand-pink" : "text-slate-900 group-hover:text-brand-pink"
+                    )}>
                         {member.name}
                     </h4>
-                    <div className="flex flex-wrap gap-2 pt-3">
+                    <div className="flex flex-wrap justify-center sm:justify-start gap-2 pt-2">
                         {(member.positions || []).map((pos, i) => (
-                            <span key={i} onClick={(e) => handlePositionClick(e, pos)} className={cn("px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-colors cursor-pointer hover:opacity-80", getPositionStyle(pos))}>
+                            <span
+                                key={i}
+                                onClick={(e) => handlePositionClick(e, pos)}
+                                className={cn(
+                                    "px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-colors cursor-pointer hover:opacity-80",
+                                    getPositionStyle()
+                                )}
+                            >
                                 {pos}
                             </span>
                         ))}
                     </div>
+
+                    {onRemove && (
+                        <div className="pt-3">
+                            <motion.button
+                                type="button"
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.98 }}
+                                onClick={(e) => { e.stopPropagation(); onRemove(member); }}
+                                className={cn(
+                                    "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors",
+                                    theme === 'dark' ? "bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-400/30" : "bg-red-50 text-red-600 hover:bg-red-100 border border-red-200"
+                                )}
+                                title="Remove from group"
+                            >
+                                <Trash2 size={14} /> Remove
+                            </motion.button>
+                        </div>
+                    )}
                 </div>
 
-                <div className={cn("p-4 rounded-full transition-all duration-700 -translate-x-10 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 shrink-0", "bg-brand-pink/10 text-brand-pink")}>
-                    <ChevronRight size={32} />
+                <div className="hidden sm:flex p-3 rounded-full bg-brand-pink/10 text-brand-pink opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0 shrink-0">
+                    <ChevronRight size={24} />
                 </div>
             </div>
         </motion.div>

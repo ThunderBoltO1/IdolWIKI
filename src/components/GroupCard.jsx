@@ -13,52 +13,67 @@ function usePrevious(value) {
     return ref.current;
 }
 
-export function GroupCard({ group, onClick, onFavorite, searchTerm }) {
+export const GroupCard = React.memo(function GroupCard({ group, onClick, onFavorite, searchTerm }) {
     const { theme } = useTheme();
     const { user } = useAuth();
     const [imageLoaded, setImageLoaded] = useState(false);
+    const [imageError, setImageError] = useState(false);
     const controls = useAnimation();
     const prevIsFavorite = usePrevious(group.isFavorite);
 
     useEffect(() => {
         if (group.isFavorite && !prevIsFavorite) {
             controls.start({
-                scale: [1, 1.4, 1.15],
+                scale: [1, 1.35, 1.1],
                 rotate: [0, -8, 8, 0],
                 transition: { duration: 0.4, ease: "easeOut" }
             });
         }
     }, [group.isFavorite, prevIsFavorite, controls]);
 
+    const isInactive = ['inactive', 'disbanded'].includes(group.status?.toLowerCase());
+    const imgSrc = convertDriveLink(group.coverImage || group.image, 800);
+
     return (
         <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{
-                opacity: 1,
-                scale: 1,
-            }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            transition={{
-                type: 'spring',
-                stiffness: 400,
-                damping: 30
-            }}
+            role="button"
+            tabIndex={0}
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
             onClick={onClick}
-            whileHover={{ y: -5 }}
+            onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onClick();
+                }
+            }}
+            whileHover={{ y: -4 }}
             className={cn(
-                "group relative aspect-[3/4.2] rounded-[32px] md:rounded-[48px] overflow-hidden cursor-pointer transition-all duration-500",
-                theme === 'dark' ? "bg-slate-900 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.8)]" : "bg-white shadow-2xl shadow-slate-200",
-                !imageLoaded && "animate-pulse bg-slate-800"
+                // ใช้ aspect-[4/3] เพื่อให้รูปวงแนวนอนแสดงสมาชิกครบ ไม่โดนซูมจนล้นขอบการ์ด
+                "@container group relative aspect-[4/3] rounded-[24px] @xs:rounded-[32px] @md:rounded-[40px] overflow-hidden cursor-pointer transition-shadow duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-pink",
+                theme === 'dark' ? "bg-slate-900 shadow-[0_24px_48px_-14px_rgba(0,0,0,0.75)]" : "bg-white shadow-xl shadow-slate-200/80",
+                !imageLoaded && !imageError && "animate-pulse"
             )}
         >
-            <div className="absolute top-5 left-5 z-20 flex flex-col gap-2 items-start">
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white text-[10px] font-black uppercase tracking-widest shadow-lg">
-                    <Users size={12} className="text-brand-pink" />
+            {/* Top-left badges */}
+            <div className="absolute top-3 left-3 @xs:top-4 @xs:left-4 z-20 flex flex-col gap-1.5 items-start">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/10 text-white text-[9px] @xs:text-[10px] font-black uppercase tracking-widest shadow-md">
+                    <Users size={12} className="text-brand-pink shrink-0" />
                     <span>Group</span>
                 </div>
-                {group.status === 'Inactive' && (
-                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-500/80 backdrop-blur-md border border-red-400/30 text-white text-[10px] font-black uppercase tracking-widest shadow-lg">
-                        <span>Inactive</span>
+                {isInactive && (
+                    <div className="overflow-hidden ring-1 ring-white/20 rounded-lg shadow-lg skew-x-[-10deg]">
+                        <div className="flex items-center gap-1.5 px-2.5 py-1 bg-black/60 backdrop-blur-md text-white border-l-3 border-amber-400">
+                            <span className="relative flex h-1.5 w-1.5 shrink-0">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500"></span>
+                            </span>
+                            <span className="text-[9px] font-black uppercase tracking-[0.18em] leading-none text-amber-200 italic">
+                                {group.status}
+                            </span>
+                        </div>
                     </div>
                 )}
             </div>
@@ -71,82 +86,98 @@ export function GroupCard({ group, onClick, onFavorite, searchTerm }) {
                         e.stopPropagation();
                         onFavorite();
                     }}
-                    className="absolute top-5 right-5 z-20 p-2.5 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:text-yellow-400 hover:border-yellow-400/30 transition-colors"
+                    className="absolute top-3 right-3 @xs:top-4 @xs:right-4 z-20 p-2 @xs:p-2.5 rounded-full bg-black/45 backdrop-blur-md border border-white/10 text-white hover:text-yellow-400 hover:border-yellow-400/30 transition-colors"
                     title={group.isFavorite ? "Unfavorite Group" : "Favorite Group"}
                 >
                     <motion.div animate={controls}>
-                        <Star size={18} className={cn("transition-colors duration-200", group.isFavorite && "fill-yellow-400 text-yellow-400")} />
+                        <Star className={cn("w-4 h-4 @xs:w-[18px] @xs:h-[18px] transition-colors duration-200", group.isFavorite && "fill-yellow-400 text-yellow-400")} />
                     </motion.div>
                 </motion.button>
             )}
 
-            {/* Main Image */}
-            <motion.img
-                initial={{ opacity: 0 }}
-                animate={{ opacity: imageLoaded ? 1 : 0 }}
-                transition={{ duration: 0.5 }}
-                src={convertDriveLink(group.coverImage || group.image, 600)}
-                alt={group.name}
-                className="absolute inset-0 w-full h-full transition-transform duration-1000 group-hover:scale-110"
-                style={(() => {
-                    const pos = group.coverImagePosition || group.imagePosition;
-                    const x = pos?.x ?? 50;
-                    const y = pos?.y ?? 50;
-                    const scale = group.coverImageScale ?? group.imageScale ?? 1;
-                    const fit = group.coverImageFit ?? group.imageFit ?? 'cover';
-                    const styles = { objectFit: fit };
-                    if (pos) styles.objectPosition = `${x}% ${y}%`;
-                    if (scale !== 1) {
-                        styles.transform = `scale(${scale})`;
-                        styles.transformOrigin = `${x}% ${y}%`;
-                    }
-                    return styles;
-                })()}
-                loading="lazy"
-                decoding="async"
-                onLoad={() => setImageLoaded(true)}
-            />
+            {/* Main Image — fit cleanly inside card */}
+            {imgSrc && !imageError ? (
+                <motion.img
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: imageLoaded ? 1 : 0 }}
+                    transition={{ duration: 0.4 }}
+                    src={imgSrc}
+                    alt={group.name}
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    style={(() => {
+                        const pos = group.coverImagePosition || group.imagePosition;
+                        const x = pos?.x ?? 50;
+                        const y = pos?.y ?? 30;
+                        const rawScale = Number(group.coverImageScale ?? group.imageScale ?? 1);
+                        const scale = Number.isFinite(rawScale) ? Math.min(Math.max(rawScale, 1), 1.6) : 1;
+                        const fit = group.coverImageFit ?? group.imageFit ?? 'cover';
+                        const styles = { objectFit: fit, objectPosition: `${x}% ${y}%` };
+                        if (scale !== 1) {
+                            styles.transform = `scale(${scale})`;
+                            styles.transformOrigin = `${x}% ${y}%`;
+                        }
+                        return styles;
+                    })()}
+                    loading="lazy"
+                    decoding="async"
+                    onLoad={() => setImageLoaded(true)}
+                    onError={() => {
+                        setImageError(true);
+                        setImageLoaded(true);
+                    }}
+                />
+            ) : (
+                <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900 text-slate-500">
+                    <Users size={40} className="opacity-40" />
+                </div>
+            )}
 
-            {/* Overlay */}
+            {/* Gradient Overlay */}
             <div className={cn(
                 "absolute inset-0 bg-gradient-to-t transition-opacity duration-500",
                 theme === 'dark'
-                    ? "from-slate-950 via-slate-950/40 to-transparent opacity-90 group-hover:opacity-70"
-                    : "from-black/90 via-black/20 to-transparent opacity-80 group-hover:opacity-60"
+                    ? "from-slate-950/95 via-slate-950/35 to-transparent opacity-90 group-hover:opacity-75"
+                    : "from-black/85 via-black/25 to-transparent opacity-85 group-hover:opacity-70"
             )} />
 
-            {/* Content - pb-2 md:pb-3 ลดระยะจากขอบล่างให้ชื่ออยู่ต่ำลง (ปรับ pb- ได้ตามต้องการ) */}
-            <div className="absolute inset-0 px-6 pt-6 pb-2 md:px-8 md:pt-8 md:pb-3 flex flex-col justify-end translate-z-10 mt-10">
-                <div className="space-y-2">
-                    <motion.p className="text-brand-pink font-black text-xs tracking-[0.3em] uppercase mb-1 truncate">
+            {/* Content — fluidly sized with container queries */}
+            <div className="absolute inset-0 p-3.5 @xs:p-5 @sm:p-6 flex flex-col justify-end z-10">
+                <div className="space-y-1 transition-transform duration-300 ease-out group-hover:-translate-y-1">
+                    <p className="text-brand-pink font-black text-[9px] @xs:text-[10px] @sm:text-xs tracking-[0.2em] uppercase truncate">
                         <Highlight text={group.company} highlight={searchTerm} />
-                    </motion.p>
-                    <h3 className="text-2xl sm:text-3xl md:text-4xl font-black text-white group-hover:text-brand-pink mb-1 transition-colors tracking-tight line-clamp-2 break-words">
+                    </p>
+                    <h3
+                        className="font-black text-white group-hover:text-brand-pink transition-colors tracking-tight leading-[1.1] line-clamp-2 break-words"
+                        style={{ fontSize: 'clamp(1rem, 10cqi, 1.9rem)' }}
+                    >
                         <Highlight text={group.name} highlight={searchTerm} />
                     </h3>
-                    <p className="text-slate-300 font-bold tracking-widest text-xs uppercase opacity-80">{group.koreanName}</p>
+                    {group.koreanName && (
+                        <p className="text-slate-300 font-bold tracking-wider text-[10px] @xs:text-xs uppercase opacity-80 truncate">
+                            {group.koreanName}
+                        </p>
+                    )}
                 </div>
 
-                <div className="mt-8 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-all duration-500 translate-y-4 group-hover:translate-y-0">
-                    <div className="flex gap-3">
-                        <div className="flex items-center gap-2 text-xs text-white font-black uppercase tracking-widest bg-white/10 backdrop-blur-2xl px-4 py-2 rounded-2xl border border-white/20">
-                            <Users size={12} className="text-brand-pink" />
-                            <span>{(group.members || []).length}</span>
-                        </div>
+                {/* Hover footer row (no overlap with title) */}
+                <div className="mt-2.5 flex items-center justify-between gap-2 max-h-0 opacity-0 overflow-hidden group-hover:max-h-14 group-hover:opacity-100 transition-all duration-300">
+                    <div className="flex items-center gap-1.5 text-[10px] @xs:text-xs text-white font-black uppercase tracking-wider bg-white/15 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-white/20 whitespace-nowrap">
+                        <Users size={12} className="text-brand-pink shrink-0" />
+                        <span>{(group.members || []).length} Members</span>
                     </div>
-                    <div className="p-4 rounded-full bg-brand-pink text-white shadow-[0_10px_30px_-5px_rgba(255,51,153,0.5)] scale-0 group-hover:scale-100 transition-transform duration-500">
-                        <ChevronRight size={24} />
+                    <div className="p-2 @xs:p-2.5 rounded-full bg-brand-pink text-white shadow-lg shadow-brand-pink/40 shrink-0">
+                        <ChevronRight className="w-4 h-4 @xs:w-5 @xs:h-5" />
                     </div>
                 </div>
             </div>
 
-            {/* Premium Border Accent */}
+            {/* Border accent matching card radius */}
             <div className={cn(
-                "absolute inset-0 border-[1.5px] rounded-[32px] md:rounded-[40px] pointer-events-none transition-all duration-500",
+                "absolute inset-0 border-[1.5px] rounded-[24px] @xs:rounded-[32px] @md:rounded-[40px] pointer-events-none transition-colors duration-300",
                 theme === 'dark'
                     ? "border-white/5 group-hover:border-white/20"
                     : "border-black/5 group-hover:border-black/10"
             )} />
         </motion.div>
     );
-}
+});

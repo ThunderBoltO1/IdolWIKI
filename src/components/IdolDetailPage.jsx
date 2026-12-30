@@ -17,6 +17,7 @@ import { BackgroundShapes } from './BackgroundShapes';
 import { Helmet } from 'react-helmet-async';
 import { BackToTopButton } from './BackToTopButton';
 import { MusicBrainzImportModal } from './MusicBrainzImportModal';
+import { VideoPopupModal } from './VideoPopupModal';
 import { DateSelect } from './DateSelect';
 import { findCompanyByName } from '../lib/companyUtils';
 
@@ -515,7 +516,7 @@ export function IdolDetailPage() {
       <div className="max-w-4xl mx-auto px-4 py-12">
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={() => navigate('/')}
           className={cn(
             'inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-widest border transition-colors',
             theme === 'dark' ? 'border-white/10 text-white hover:bg-white/5' : 'border-slate-200 text-slate-900 hover:bg-slate-50'
@@ -553,7 +554,7 @@ export function IdolDetailPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => navigate(-1)}
+            onClick={() => navigate(idol?.groupId ? `/group/${idol.groupId}` : '/')}
             className={cn(
               'p-3 rounded-2xl transition-all active:scale-95 shadow-sm border',
               theme === 'dark'
@@ -1453,46 +1454,12 @@ export function IdolDetailPage() {
 
       {/* Video Lightbox */}
       {createPortal(
-        <AnimatePresence>
-          {selectedVideo && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => { restorePageScroll(); setSelectedVideo(null); }}
-              className="fixed inset-0 z-100 bg-black/90 backdrop-blur-xl flex items-center justify-center p-4"
-            >
-              <button
-                onClick={() => { restorePageScroll(); setSelectedVideo(null); }}
-                className="absolute top-6 right-6 p-3 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors z-10"
-              >
-                <X size={24} />
-              </button>
-
-              <motion.div
-                initial={{ scale: 0.9, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.9, opacity: 0 }}
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-5xl aspect-video bg-black rounded-3xl overflow-hidden shadow-2xl relative"
-              >
-                <iframe
-                  width="100%"
-                  height="100%"
-                  src={(() => { const s = getYouTubeEmbedSrc(selectedVideo.url); return s ? (s.includes('?') ? `${s}&autoplay=1` : `${s}?autoplay=1`) : ''; })()}
-                  title={selectedVideo.title || "YouTube video player"}
-                  frameBorder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                  className="absolute inset-0"
-                />
-              </motion.div>
-              <div className="absolute bottom-10 left-0 right-0 text-center pointer-events-none px-4">
-                <h3 className="text-2xl font-black text-white drop-shadow-lg">{selectedVideo.title}</h3>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>,
+        <VideoPopupModal
+          video={selectedVideo}
+          videos={idol?.videos || []}
+          onSelectVideo={(v) => setSelectedVideo(v)}
+          onClose={() => { restorePageScroll(); setSelectedVideo(null); }}
+        />,
         document.body
       )}
 

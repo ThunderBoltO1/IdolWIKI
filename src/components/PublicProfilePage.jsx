@@ -496,7 +496,7 @@ export function PublicProfilePage() {
       <div className="max-w-4xl mx-auto px-4 py-12">
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={() => navigate('/')}
           className={cn(
             'p-3 rounded-2xl transition-all active:scale-95 shadow-sm border',
             theme === 'dark'
@@ -523,7 +523,7 @@ export function PublicProfilePage() {
       <div className="flex items-center justify-between gap-4">
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={() => navigate('/')}
           className={cn(
             'p-3 rounded-2xl transition-all active:scale-95 shadow-sm border',
             theme === 'dark'

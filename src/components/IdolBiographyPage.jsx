@@ -64,7 +64,7 @@ export function IdolBiographyPage() {
         <p className={cn('text-sm', theme === 'dark' ? 'text-slate-400' : 'text-slate-500')}>ไม่พบข้อมูล หรือเกิดข้อผิดพลาด</p>
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={() => navigate(idolId ? `/idol/${idolId}` : '/')}
           className={cn('px-4 py-2 rounded-xl text-sm font-medium border', theme === 'dark' ? 'bg-slate-800 border-white/10 text-white' : 'bg-white border-slate-200 text-slate-700')}
         >
           กลับ

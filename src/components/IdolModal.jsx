@@ -11,6 +11,7 @@ import { convertDriveLink } from '../lib/storage';
 import { collection, addDoc, query, where, onSnapshot, serverTimestamp, doc, updateDoc, arrayUnion, arrayRemove, increment, deleteDoc, getDocs, getDoc, limit, orderBy } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { ConfirmationModal } from './ConfirmationModal';
+import { VideoPopupModal } from './VideoPopupModal';
 import { IdolCard } from './IdolCard';
 import { useAwards } from '../hooks/useAwards.js';
 import { uploadImage, deleteImage, validateFile, compressImage } from '../lib/upload';
@@ -112,9 +113,11 @@ export function IdolModal({ isOpen, mode, idol, idols = [], groups = [], onClose
     const [editingAwardIndex, setEditingAwardIndex] = useState(null);
     const [awardSearch, setAwardSearch] = useState('');
     const [selectedAward, setSelectedAward] = useState(null);
+    const [activeVideo, setActiveVideo] = useState(null);
 
     const [history, setHistory] = useState([]);
     const isBackRef = useRef(false);
+    const wasOpenRef = useRef(false);
 
     const [showHistory, setShowHistory] = useState(false);
     const [historyLogs, setHistoryLogs] = useState([]);
@@ -215,14 +218,46 @@ export function IdolModal({ isOpen, mode, idol, idols = [], groups = [], onClose
     }, [idol?.id, user]);
 
     useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = 'hidden';
-            document.documentElement.style.overflow = 'hidden';
-        } else {
+        if (!isOpen) {
             restorePageScroll();
+            return;
         }
-        return () => restorePageScroll();
-    }, [isOpen]);
+
+        document.body.style.overflow = 'hidden';
+        document.documentElement.style.overflow = 'hidden';
+
+        const preventBgScroll = (e) => {
+            // ถ้ามี VideoPopupModal เปิดซ้อนอยู่ ให้ VideoPopupModal จัดการเอง
+            if (activeVideo) return;
+
+            // อนุญาตให้เลื่อนได้เฉพาะ container ที่ scroll ได้จริงภายใน modal (เช่น ข้อมูลฝั่งขวา / แถบรูป / รายการเพลง)
+            let el = e.target;
+            while (el && el !== document.body && el !== document.documentElement) {
+                const style = window.getComputedStyle(el);
+                const isScrollableY = /(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight;
+                const isScrollableX = /(auto|scroll)/.test(style.overflowX) && el.scrollWidth > el.clientWidth;
+                if (isScrollableY) {
+                    const atTop = el.scrollTop <= 0 && e.deltaY < 0;
+                    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 1 && e.deltaY > 0;
+                    if (!atTop && !atBottom) return;
+                }
+                if (isScrollableX && Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+                    return;
+                }
+                el = el.parentElement;
+            }
+            e.preventDefault();
+        };
+
+        document.addEventListener('wheel', preventBgScroll, { passive: false });
+        document.addEventListener('touchmove', preventBgScroll, { passive: false });
+
+        return () => {
+            document.removeEventListener('wheel', preventBgScroll);
+            document.removeEventListener('touchmove', preventBgScroll);
+            restorePageScroll();
+        };
+    }, [isOpen, activeVideo]);
 
     // Lock scroll when album popup is open (prevent wheel/touch on backdrop)
     useEffect(() => {
@@ -241,10 +276,16 @@ export function IdolModal({ isOpen, mode, idol, idols = [], groups = [], onClose
 
     useEffect(() => {
         if (isOpen) {
-            const shouldReset = (mode === 'create') || (idol && idol.id !== formData.id);
+            const justOpened = !wasOpenRef.current;
+            wasOpenRef.current = true;
+            const shouldReset = justOpened || (mode === 'create') || (idol && idol.id !== formData.id);
 
             if (shouldReset) {
-                if (idol && formData.id && idol.id !== formData.id) {
+                if (justOpened) {
+                    // เปิด Modal ใหม่จากข้างนอก — ล้าง history เสมอ ไม่ให้มีปุ่ม BACK ค้างจากคนก่อนหน้า
+                    setHistory([]);
+                    isBackRef.current = false;
+                } else if (idol && formData.id && idol.id !== formData.id) {
                     if (!isBackRef.current) {
                         setHistory(prev => [...prev, formData]);
                     } else {
@@ -290,7 +331,10 @@ export function IdolModal({ isOpen, mode, idol, idols = [], groups = [], onClose
             setAwardSearch('');
             setVisibleComments(5);
         } else {
+            wasOpenRef.current = false;
             setHistory([]);
+            setActiveVideo(null);
+            isBackRef.current = false;
         }
     }, [isOpen, mode, idol, formData.id]);
 
@@ -1141,19 +1185,6 @@ export function IdolModal({ isOpen, mode, idol, idols = [], groups = [], onClose
                     >
                         <X size={18} className="md:w-5 md:h-5" />
                     </button>
-
-                    {history.length > 0 && !editMode && (
-                        <button
-                            onClick={handleBack}
-                            className={cn(
-                                "absolute top-4 left-4 md:top-6 md:left-6 z-20 p-2 md:p-2.5 rounded-full transition-all duration-300 active:scale-90 shadow-lg flex items-center gap-1.5 md:gap-2 pr-3 md:pr-4",
-                                theme === 'dark' ? "bg-black/40 hover:bg-black/60 text-white" : "bg-white/80 hover:bg-white text-slate-800"
-                            )}
-                        >
-                            <ArrowLeft size={16} className="md:w-5 md:h-5" />
-                            <span className="text-xs font-black uppercase tracking-widest hidden sm:inline">Back</span>
-                        </button>
-                    )}
 
                     <AnimatePresence mode="wait">
                         <motion.div
@@ -2337,23 +2368,41 @@ export function IdolModal({ isOpen, mode, idol, idols = [], groups = [], onClose
                                                                 <Youtube size={12} /> Featured Videos
                                                             </label>
                                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                                                {formData.videos.map((video, idx) => (
-                                                                    <div key={idx} className="space-y-2">
-                                                                        <div className="rounded-2xl overflow-hidden shadow-lg aspect-video bg-black relative">
-                                                                            <iframe
-                                                                                width="100%"
-                                                                                height="100%"
-                                                                                src={getYouTubeEmbedSrc(video.url) || ''}
-                                                                                title="YouTube video player"
-                                                                                frameBorder="0"
-                                                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                                                                allowFullScreen
-                                                                                className="absolute inset-0"
-                                                                            />
-                                                                        </div>
-                                                                        <p className={cn("text-xs font-bold truncate", theme === 'dark' ? "text-white" : "text-slate-900")}>{video.title || 'Untitled'}</p>
-                                                                    </div>
-                                                                ))}
+                                                                {formData.videos.map((video, idx) => {
+                                                                    const embedSrc = getYouTubeEmbedSrc(video.url) || '';
+                                                                    const idMatch = embedSrc.match(/\/embed\/([^?&/]+)/);
+                                                                    const thumbId = idMatch && idMatch[1] !== 'videoseries' ? idMatch[1] : null;
+                                                                    const thumbUrl = thumbId ? `https://img.youtube.com/vi/${thumbId}/hqdefault.jpg` : null;
+                                                                    return (
+                                                                        <button
+                                                                            key={idx}
+                                                                            type="button"
+                                                                            onClick={() => setActiveVideo(video)}
+                                                                            className="space-y-2 text-left group/vid cursor-pointer focus:outline-none"
+                                                                        >
+                                                                            <div className="rounded-2xl overflow-hidden shadow-lg aspect-video bg-black relative border border-white/10">
+                                                                                {thumbUrl ? (
+                                                                                    <img
+                                                                                        src={thumbUrl}
+                                                                                        alt={video.title || 'Video thumbnail'}
+                                                                                        loading="lazy"
+                                                                                        className="w-full h-full object-cover transition-transform duration-500 group-hover/vid:scale-105"
+                                                                                    />
+                                                                                ) : (
+                                                                                    <div className="w-full h-full flex items-center justify-center bg-slate-900 text-slate-500">
+                                                                                        <Youtube size={36} />
+                                                                                    </div>
+                                                                                )}
+                                                                                <div className="absolute inset-0 bg-black/30 group-hover/vid:bg-black/45 transition-colors flex items-center justify-center">
+                                                                                    <div className="w-12 h-12 rounded-full bg-red-600/95 text-white flex items-center justify-center shadow-xl transition-transform duration-300 group-hover/vid:scale-110">
+                                                                                        <PlayCircle size={26} fill="currentColor" className="text-white" />
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                            <p className={cn("text-xs font-bold truncate group-hover/vid:text-brand-pink transition-colors", theme === 'dark' ? "text-white" : "text-slate-900")}>{video.title || 'Untitled'}</p>
+                                                                        </button>
+                                                                    );
+                                                                })}
                                                             </div>
                                                         </div>
                                                     )}
@@ -2890,6 +2939,14 @@ export function IdolModal({ isOpen, mode, idol, idols = [], groups = [], onClose
                     </motion.div>
                 )}
             </AnimatePresence>
+
+            {/* Featured Video Popup Player */}
+            <VideoPopupModal
+                video={activeVideo}
+                videos={formData.videos || []}
+                onSelectVideo={(v) => setActiveVideo(v)}
+                onClose={() => setActiveVideo(null)}
+            />
 
             {/* Award Detail Modal */}
             <AnimatePresence>

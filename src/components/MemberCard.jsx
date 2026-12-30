@@ -68,7 +68,7 @@ export const MemberCard = React.memo(function MemberCard({ member, onClick, onIm
                 }
             }}
             className={cn(
-                "relative group rounded-3xl p-4 sm:p-5 overflow-hidden cursor-pointer transition-all duration-300 border focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-pink",
+                "relative group rounded-3xl p-4 sm:p-5 overflow-hidden cursor-pointer transition-all duration-300 border h-full flex flex-col justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-pink",
                 isInactive && "opacity-75 saturate-[0.8] hover:opacity-100 hover:saturate-100",
                 theme === 'dark'
                     ? "bg-slate-900/50 border-white/10 hover:border-brand-pink/30"
@@ -77,7 +77,12 @@ export const MemberCard = React.memo(function MemberCard({ member, onClick, onIm
         >
             <div className="absolute top-0 right-0 w-40 h-40 bg-brand-pink/5 rounded-full blur-2xl -mr-20 -mt-20 transition-colors duration-500 group-hover:bg-brand-pink/15 pointer-events-none" />
 
-            <div className="flex flex-col sm:flex-row items-center gap-5 md:gap-8 relative z-10 h-full">
+            {/* Floating Chevron so it never steals horizontal space from text/badges */}
+            <div className="hidden sm:flex absolute top-4 right-4 z-20 p-2 rounded-full bg-brand-pink/10 text-brand-pink opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-1 group-hover:translate-x-0 pointer-events-none">
+                <ChevronRight size={18} />
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center gap-4 md:gap-6 relative z-10 h-full">
                 {/* Portrait */}
                 <div
                     className="relative shrink-0 cursor-zoom-in"
@@ -93,10 +98,10 @@ export const MemberCard = React.memo(function MemberCard({ member, onClick, onIm
                             loading="lazy"
                             decoding="async"
                             onError={() => setImageError(true)}
-                            className="w-36 h-48 sm:w-40 sm:h-52 md:w-44 md:h-56 rounded-2xl object-cover object-top border-2 border-white/10 shadow-lg transition-transform duration-500 group-hover:scale-[1.03]"
+                            className="w-28 h-40 sm:w-32 sm:h-44 md:w-36 md:h-48 rounded-2xl object-cover object-top border-2 border-white/10 shadow-lg transition-transform duration-500 group-hover:scale-[1.03]"
                         />
                     ) : (
-                        <div className="w-36 h-48 sm:w-40 sm:h-52 md:w-44 md:h-56 rounded-2xl flex items-center justify-center bg-slate-800 text-slate-500 border-2 border-white/10">
+                        <div className="w-28 h-40 sm:w-32 sm:h-44 md:w-36 md:h-48 rounded-2xl flex items-center justify-center bg-slate-800 text-slate-500 border-2 border-white/10">
                             <Users size={32} className="opacity-40" />
                         </div>
                     )}
@@ -133,30 +138,56 @@ export const MemberCard = React.memo(function MemberCard({ member, onClick, onIm
                 </div>
 
                 {/* Details */}
-                <div className="flex-1 space-y-2 min-w-0 text-center sm:text-left">
-                    <p className="text-xs sm:text-sm text-brand-pink font-black uppercase tracking-widest truncate">
+                <div className="flex-1 min-w-0 w-full flex flex-col justify-center text-center sm:text-left sm:pr-6">
+                    <p
+                        className="text-[11px] sm:text-xs text-brand-pink font-black uppercase tracking-[0.18em] truncate"
+                        title={(member.positions && member.positions[0]) || 'Member'}
+                    >
                         {(member.positions && member.positions[0]) || 'Member'}
                     </p>
                     <h4 className={cn(
-                        "text-xl sm:text-2xl md:text-3xl font-black transition-colors leading-tight tracking-tight break-words",
+                        "mt-1 text-lg sm:text-xl md:text-2xl font-black transition-colors leading-snug tracking-tight line-clamp-2 break-words",
                         theme === 'dark' ? "text-white group-hover:text-brand-pink" : "text-slate-900 group-hover:text-brand-pink"
-                    )}>
+                    )} title={member.name}>
                         {member.name}
                     </h4>
-                    <div className="flex flex-wrap justify-center sm:justify-start gap-2 pt-2">
-                        {(member.positions || []).map((pos, i) => (
-                            <span
-                                key={i}
-                                onClick={(e) => handlePositionClick(e, pos)}
-                                className={cn(
-                                    "px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-colors cursor-pointer hover:opacity-80",
-                                    getPositionStyle()
+
+                    {(() => {
+                        const allPositions = (member.positions || []).filter(Boolean);
+                        // ไม่แสดงตำแหน่งแรกซ้ำกับหัวข้อสีชมพูด้านบน (เว้นแต่มีตำแหน่งเดียว)
+                        const secondaryPositions = allPositions.length > 1 ? allPositions.slice(1) : allPositions;
+                        const maxVisible = 3;
+                        const visible = secondaryPositions.slice(0, maxVisible);
+                        const remaining = secondaryPositions.length - visible.length;
+                        if (visible.length === 0) return null;
+                        return (
+                            <div className="flex flex-wrap justify-center sm:justify-start gap-1.5 pt-3">
+                                {visible.map((pos, i) => (
+                                    <span
+                                        key={i}
+                                        onClick={(e) => handlePositionClick(e, pos)}
+                                        className={cn(
+                                            "px-2.5 py-1 rounded-lg text-[9.5px] font-bold uppercase tracking-wider border whitespace-nowrap transition-colors cursor-pointer hover:opacity-80",
+                                            getPositionStyle()
+                                        )}
+                                    >
+                                        {pos}
+                                    </span>
+                                ))}
+                                {remaining > 0 && (
+                                    <span
+                                        title={secondaryPositions.slice(maxVisible).join(', ')}
+                                        className={cn(
+                                            "px-2 py-1 rounded-lg text-[9.5px] font-bold uppercase tracking-wider border whitespace-nowrap opacity-70",
+                                            getPositionStyle()
+                                        )}
+                                    >
+                                        +{remaining}
+                                    </span>
                                 )}
-                            >
-                                {pos}
-                            </span>
-                        ))}
-                    </div>
+                            </div>
+                        );
+                    })()}
 
                     {onRemove && (
                         <div className="pt-3">
@@ -175,10 +206,6 @@ export const MemberCard = React.memo(function MemberCard({ member, onClick, onIm
                             </motion.button>
                         </div>
                     )}
-                </div>
-
-                <div className="hidden sm:flex p-3 rounded-full bg-brand-pink/10 text-brand-pink opacity-0 group-hover:opacity-100 transition-all duration-300 -translate-x-2 group-hover:translate-x-0 shrink-0">
-                    <ChevronRight size={24} />
                 </div>
             </div>
         </motion.div>

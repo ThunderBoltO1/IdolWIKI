@@ -13,6 +13,7 @@ import { collection, addDoc, query, where, onSnapshot, serverTimestamp, doc, upd
 import { db } from '../lib/firebase';
 import { ConfirmationModal } from './ConfirmationModal';
 import { GroupCard } from './GroupCard';
+import { MemberCard } from './MemberCard';
 import { useAwards } from '../hooks/useAwards.js';
 import { deleteImage, uploadImage, validateFile, compressImage, compressImageForHero } from '../lib/upload';
 import { BackgroundShapes } from './BackgroundShapes';
@@ -24,6 +25,7 @@ import { useGroupNews } from '../hooks/useGroupNews';
 import { GroupNewsSection } from './group/GroupNewsSection';
 import { MusicBrainzImportModal } from './MusicBrainzImportModal';
 import { Helmet } from 'react-helmet-async';
+import { VideoPopupModal } from './VideoPopupModal';
 import { DateSelect } from './DateSelect';
 const XIcon = ({ size = 24, className }) => (
     <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="0" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -1963,27 +1965,27 @@ label={t('groupPage.debutEra')}
                     {/* Tabs Navigation */}
                     <div className="w-full">
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 w-full">
-                            <button onClick={() => switchTab('members')} className={cn("text-base sm:text-xl md:text-2xl lg:text-4xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'members' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
+                            <button onClick={() => switchTab('members')} className={cn("text-sm sm:text-base md:text-lg lg:text-xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'members' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
                                 {activeTab === 'members' && <motion.div layoutId="tab-icon" className="p-2 rounded-xl bg-brand-pink/10 text-brand-pink shadow-inner"><Star size={20} fill="currentColor" /></motion.div>}
                                 {t('groupPage.members')}
                             </button>
-                            <button onClick={() => switchTab('gallery')} className={cn("text-base sm:text-xl md:text-2xl lg:text-4xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'gallery' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
+                            <button onClick={() => switchTab('gallery')} className={cn("text-sm sm:text-base md:text-lg lg:text-xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'gallery' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
                                 {activeTab === 'gallery' && <motion.div layoutId="tab-icon" className="p-2 rounded-xl bg-brand-blue/10 text-brand-blue shadow-inner"><ImageIcon size={20} fill="currentColor" /></motion.div>}
                                 {t('groupPage.gallery')}
                             </button>
-                            <button onClick={() => switchTab('timeline')} className={cn("text-base sm:text-xl md:text-2xl lg:text-4xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'timeline' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
+                            <button onClick={() => switchTab('timeline')} className={cn("text-sm sm:text-base md:text-lg lg:text-xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'timeline' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
                                 {activeTab === 'timeline' && <motion.div layoutId="tab-icon" className="p-2 rounded-xl bg-brand-pink/10 text-brand-pink shadow-inner"><History size={20} /></motion.div>}
                                 {t('groupPage.timeline')}
                             </button>
-                            <button onClick={() => switchTab('discography')} className={cn("text-base sm:text-xl md:text-2xl lg:text-4xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'discography' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
+                            <button onClick={() => switchTab('discography')} className={cn("text-sm sm:text-base md:text-lg lg:text-xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'discography' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
                                 {activeTab === 'discography' && <motion.div layoutId="tab-icon" className="p-2 rounded-xl bg-brand-purple/10 text-brand-purple shadow-inner"><Disc size={20} fill="currentColor" /></motion.div>}
                                 {t('groupPage.discography')}
                             </button>
-                            <button onClick={() => switchTab('videos')} className={cn("text-base sm:text-xl md:text-2xl lg:text-4xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'videos' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
+                            <button onClick={() => switchTab('videos')} className={cn("text-sm sm:text-base md:text-lg lg:text-xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'videos' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
                                 {activeTab === 'videos' && <motion.div layoutId="tab-icon" className="p-2 rounded-xl bg-red-500/10 text-red-500 shadow-inner"><Youtube size={20} fill="currentColor" /></motion.div>}
                                 {t('groupPage.videoGallery')}
                             </button>
-                            <div onClick={() => switchTab('news')} className={cn("text-base sm:text-xl md:text-2xl lg:text-4xl font-black flex items-center gap-2 transition-all cursor-pointer shrink-0", activeTab === 'news' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
+                            <div onClick={() => switchTab('news')} className={cn("text-sm sm:text-base md:text-lg lg:text-xl font-black flex items-center gap-2 transition-all cursor-pointer shrink-0", activeTab === 'news' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
                                 {activeTab === 'news' && <motion.div layoutId="tab-icon" className="p-2 rounded-xl bg-green-500/10 text-green-500 shadow-inner"><Newspaper size={20} fill="currentColor" /></motion.div>}
                                 <div className="flex items-center gap-3">
                                     {t('groupPage.news')}
@@ -1994,12 +1996,12 @@ label={t('groupPage.debutEra')}
                                     )}
                                 </div>
                             </div>
-                            <button onClick={() => switchTab('awards')} className={cn("text-base sm:text-xl md:text-2xl lg:text-4xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'awards' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
+                            <button onClick={() => switchTab('awards')} className={cn("text-sm sm:text-base md:text-lg lg:text-xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'awards' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
                                 {activeTab === 'awards' && <motion.div layoutId="tab-icon" className="p-2 rounded-xl bg-amber-500/10 text-amber-500 shadow-inner"><Trophy size={20} /></motion.div>}
                                 Awards
                                 <span className="text-base md:text-xl opacity-30 ml-1">({(displayGroup?.awards || []).length})</span>
                             </button>
-                            <button onClick={() => switchTab('comments')} className={cn("text-base sm:text-xl md:text-2xl lg:text-4xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'comments' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
+                            <button onClick={() => switchTab('comments')} className={cn("text-sm sm:text-base md:text-lg lg:text-xl font-black flex items-center gap-2 transition-all shrink-0", activeTab === 'comments' ? (theme === 'dark' ? "text-white" : "text-slate-900") : "text-slate-400 hover:text-slate-500 scale-90 origin-left")}>
                                 {activeTab === 'comments' && <motion.div layoutId="tab-icon" className="p-2 rounded-xl bg-brand-blue/10 text-brand-blue shadow-inner"><MessageSquare size={20} fill="currentColor" /></motion.div>}
                                 {t('groupPage.fanTalk')}
                                 <span className="text-base md:text-xl opacity-30 ml-2">({comments.length})</span>
@@ -3650,46 +3652,12 @@ label={t('groupPage.debutEra')}
 
             {/* Video Lightbox */}
             {createPortal(
-                <AnimatePresence>
-                    {selectedVideo && (
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            onClick={() => { restorePageScroll(); setSelectedVideo(null); }}
-                            className="fixed inset-0 z-100 bg-black/90 backdrop-blur-xl flex items-center justify-center p-4"
-                        >
-                            <button
-                                onClick={() => { restorePageScroll(); setSelectedVideo(null); }}
-                                className="absolute top-6 right-6 p-3 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors z-10"
-                            >
-                                <X size={24} />
-                            </button>
-
-                            <motion.div
-                                initial={{ scale: 0.9, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 0.9, opacity: 0 }}
-                                onClick={(e) => e.stopPropagation()}
-                                className="w-full max-w-5xl aspect-video bg-black rounded-3xl overflow-hidden shadow-2xl relative"
-                            >
-                                <iframe
-                                    width="100%"
-                                    height="100%"
-                                    src={(() => { const s = getYouTubeEmbedSrc(selectedVideo.url); return s ? (s.includes('?') ? `${s}&autoplay=1` : `${s}?autoplay=1`) : ''; })()}
-                                    title={selectedVideo.title || "YouTube video player"}
-                                    frameBorder="0"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                    allowFullScreen
-                                    className="absolute inset-0"
-                                />
-                            </motion.div>
-                            <div className="absolute bottom-10 left-0 right-0 text-center pointer-events-none px-4">
-                                <h3 className="text-2xl font-black text-white drop-shadow-lg">{selectedVideo.title}</h3>
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>,
+                <VideoPopupModal
+                    video={selectedVideo}
+                    videos={displayGroup?.videos || []}
+                    onSelectVideo={(v) => setSelectedVideo(v)}
+                    onClose={() => { restorePageScroll(); setSelectedVideo(null); }}
+                />,
                 document.body
             )}
 
@@ -3847,218 +3815,6 @@ function usePrevious(value) {
     });
     return ref.current;
 }
-
-const MemberCard = React.memo(function MemberCard({ member, theme, onClick, onImageClick, id, onSearchPosition, user, onFavorite, onEdit, onRemove }) {
-    const [glowPos, setGlowPos] = useState({ x: 50, y: 50 });
-
-    const x = useMotionValue(0);
-    const y = useMotionValue(0);
-    const mouseX = useSpring(x, { stiffness: 500, damping: 50 });
-    const mouseY = useSpring(y, { stiffness: 500, damping: 50 });
-    const rotateX = useTransform(mouseY, [-0.5, 0.5], [25, -25]);
-    const rotateY = useTransform(mouseX, [-0.5, 0.5], [-25, 25]);
-    const imgX = useTransform(mouseX, [-0.5, 0.5], [-15, 15]);
-    const imgY = useTransform(mouseY, [-0.5, 0.5], [-15, 15]);
-
-    const controls = useAnimation();
-    const prevIsFavorite = usePrevious(member.isFavorite);
-
-    useEffect(() => {
-        if (member.isFavorite && !prevIsFavorite) {
-            controls.start({
-                scale: [1, 1.5, 1.2, 1.5, 1.2],
-                rotate: [0, -10, 10, -10, 0],
-                transition: { duration: 0.5, ease: "easeInOut" }
-            });
-        }
-    }, [member.isFavorite, prevIsFavorite, controls]);
-
-    const handleMouseMove = (e) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        const xPos = e.clientX - rect.left;
-        const yPos = e.clientY - rect.top;
-
-        setGlowPos({
-            x: (xPos / rect.width) * 100,
-            y: (yPos / rect.height) * 100
-        });
-
-        x.set(xPos / rect.width - 0.5);
-        y.set(yPos / rect.height - 0.5);
-    };
-
-    const handleMouseLeave = () => {
-        x.set(0);
-        y.set(0);
-    };
-
-    const handlePositionClick = (e, pos) => {
-        e.stopPropagation();
-        if (onSearchPosition) onSearchPosition(pos);
-    };
-
-    const handleFavoriteClick = e => {
-        e.stopPropagation();
-        onFavorite();
-    };
-
-    const handleEditClick = e => {
-        e.stopPropagation();
-        onEdit();
-    };
-
-    const getPositionStyle = (position) => {
-        // Minimal style for all positions
-        // Using a subtle background and border for a clean look
-        // Dark mode: slightly transparent white bg with subtle border
-        // Light mode: very light slate bg with subtle border
-        return theme === 'dark'
-            ? "bg-slate-800/80 text-slate-500 border-white/5 group-hover:border-brand-pink/20"
-            : "bg-slate-50 text-slate-400 border-slate-100 group-hover:border-brand-pink/10";
-    };
-
-    return (
-        <motion.div
-            id={id}
-            variants={{
-                hidden: { opacity: 0, y: 30, scale: 0.95 },
-                show: {
-                    opacity: 1, y: 0, scale: 1,
-                    transition: { type: "spring", stiffness: 300, damping: 30 }
-                }
-            }}
-            whileInView={{
-                scale: [1, 1.03, 1],
-            }}
-            onClick={() => {
-                if (onClick) {
-                    onClick(member);
-                }
-            }}
-            className={cn(
-                "relative group rounded-3xl overflow-hidden cursor-pointer transition-all duration-500 min-h-[280px]",
-                ['inactive', 'former'].includes(member.status?.toLowerCase()) && "opacity-60 saturate-[0.8] hover:opacity-100 hover:saturate-100",
-                theme === 'dark'
-                    ? "bg-slate-900/40 border border-white/10 hover:border-brand-pink/30"
-                    : "bg-white border-slate-100 shadow-xl shadow-slate-200/50 hover:shadow-2xl hover:border-slate-200"
-            )}
-        >
-            <div
-                className="absolute inset-0 opacity-0 group-hover:opacity-20 transition-opacity duration-500 z-10"
-                style={{
-                    background: `radial-gradient(circle at ${glowPos.x}% ${glowPos.y}%, rgba(255,255,255,0.4) 0%, transparent 60%)`
-                }}
-            />
-
-            <div className="absolute top-0 right-0 w-48 h-48 bg-brand-pink/5 rounded-full blur-[90px] -mr-24 -mt-24 transition-all duration-700 group-hover:bg-brand-pink/20" />
-
-            <div className="flex flex-col sm:flex-row items-center gap-6 md:gap-10 relative z-10 h-full">
-                <motion.div
-                    style={{ rotateX, rotateY, perspective: 1000 }}
-                    className="relative shrink-0 cursor-zoom-in min-w-0"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onImageClick && onImageClick(member.image);
-                    }}
-                >
-                    <div className="absolute inset-0 bg-brand-pink blur-3xl opacity-0 group-hover:opacity-20 transition-opacity duration-500 rounded-2xl" />
-                    <motion.div style={{ x: imgX, y: imgY }} className="relative z-10">
-                        <img
-                            src={convertDriveLink(member.image)}
-                            alt={member.name}
-                            loading="lazy"
-                            className={cn(
-                                "w-36 h-48 md:w-48 md:h-64 rounded-2xl object-cover object-center border-4 border-white/10 shadow-xl transition-all duration-700 group-hover:scale-105",
-                                ['inactive', 'former'].includes(member.status?.toLowerCase()) && "opacity-80 group-hover:opacity-100"
-                            )}
-                        />
-                        {['inactive', 'former'].includes(member.status?.toLowerCase()) && (
-                            <div className="absolute top-4 left-4 z-20 overflow-hidden ring-1 ring-white/20 dark:ring-white/10 rounded-xl shadow-2xl -skew-x-12">
-                                <div className="flex items-center gap-2 px-4 py-2 bg-white/10 dark:bg-black/40 backdrop-blur-xl text-white border-l-4 border-amber-400/80">
-                                    <div className="relative flex h-2 w-2">
-                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-                                    </div>
-                                    <span className="text-[10px] font-black uppercase tracking-[0.2em] leading-none text-amber-200/90 italic">Inactive</span>
-                                </div>
-                            </div>
-                        )}
-                    </motion.div>
-                    {user && (
-                        <div className="absolute top-2 right-2 z-20 flex flex-col gap-2">
-                            <motion.button
-                                type="button"
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.9 }}
-                                onClick={handleFavoriteClick}
-                                className={cn(
-                                    "p-2.5 rounded-full bg-black/40 backdrop-blur-md border transition-all duration-300",
-                                    member.isFavorite
-                                        ? "border-yellow-400/50 text-yellow-400"
-                                        : "border-white/10 text-white hover:text-yellow-400 hover:border-yellow-400/30"
-                                )}
-                                title={member.isFavorite ? "Unfavorite" : "Favorite"}
-                            >
-                                <motion.div animate={controls}>
-                                    <Star
-                                        size={18}
-                                        className={cn(
-                                            "transition-colors duration-200",
-                                            member.isFavorite
-                                                ? "fill-yellow-400 text-yellow-400"
-                                                : "fill-transparent stroke-current"
-                                        )}
-                                    />
-                                </motion.div>
-                            </motion.button>
-                        </div>
-                    )}
-                </motion.div>
-
-                <div className="flex-1 space-y-3 min-w-0 flex flex-col justify-center">
-                    <p className="text-[15px] text-brand-pink font-black uppercase tracking-widest" title={(member.positions && member.positions[0]) || 'Member'}>
-                        {(member.positions && member.positions[0]) || 'Member'}
-                    </p>
-                    <h4 className={cn(
-                        "text-2xl md:text-3xl lg:text-4xl font-black transition-colors leading-tight tracking-tight",
-                        theme === 'dark' ? "text-white group-hover:text-brand-pink" : "text-slate-900 group-hover:text-brand-pink"
-                    )}>
-                        {member.name}
-                    </h4>
-                    <div className="flex flex-wrap gap-2 pt-3">
-                        {(member.positions || []).map((pos, i) => (
-                            <span
-                                key={i}
-                                onClick={(e) => handlePositionClick(e, pos)}
-                                className={cn(
-                                    "px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-colors cursor-pointer hover:opacity-80",
-                                    getPositionStyle(pos)
-                                )}
-                            >
-                                {pos}
-                            </span>
-                        ))}
-                    </div>
-                </div>
-
-                <div className={cn(
-                    "p-4 rounded-full transition-all duration-700 -translate-x-10 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 shrink-0",
-                    "bg-brand-pink/10 text-brand-pink"
-                )}>
-                    <ChevronRight size={32} />
-                </div>
-
-                {onRemove && (
-                    <div className="absolute bottom-4 right-4 z-20">
-                        <motion.button type="button" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={(e) => { e.stopPropagation(); onRemove(member); }} className={cn("flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs uppercase tracking-wider transition-colors", theme === 'dark' ? "bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-400/30" : "bg-red-50 text-red-600 hover:bg-red-100 border border-red-200")} title="Remove from group">
-                            <Trash2 size={16} /> Remove
-                        </motion.button>
-                    </div>
-                )}
-            </div>
-        </motion.div>
-    );
-});
 
 function InfoRow({ icon: Icon, label, value, theme, isHighlight, valueClass, onClick }) {
     return (

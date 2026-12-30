@@ -225,6 +225,24 @@ export function AdminSubmissionDashboard({ onBack, initialTab = 'idols' }) {
             const result = await approveDeleteRequest(deletePasswordItem.id, user);
             if (result.success) {
                 setPendingItems(prev => prev.filter(i => i.id !== deletePasswordItem.id));
+
+                // ส่งการแจ้งเตือนเข้ากระดิ่งผู้ขอ (ไม่มี pop-up)
+                const recipientId = deletePasswordItem.submittedBy || deletePasswordItem.submitterId;
+                if (recipientId) {
+                    try {
+                        await addDoc(collection(db, 'notifications'), {
+                            recipientId,
+                            type: 'system',
+                            title: 'Delete Request Approved',
+                            message: `Your delete request for ${deletePasswordItem.targetName || 'item'} has been approved.`,
+                            read: false,
+                            createdAt: serverTimestamp()
+                        });
+                    } catch (notifErr) {
+                        console.error('Error creating delete approval notification:', notifErr);
+                    }
+                }
+
                 setDeletePasswordModalOpen(false);
                 setDeletePasswordItem(null);
                 setDeletePasswordValue('');
@@ -255,15 +273,31 @@ export function AdminSubmissionDashboard({ onBack, initialTab = 'idols' }) {
         if (result.success) {
             setPendingItems(prev => prev.filter(i => i.id !== selectedItem.id));
 
-            // Create notification for rejection
+            // Create notification for rejection (bell notice only, no pop-up)
             const recipientId = selectedItem.submittedBy || selectedItem.submitterId;
             if (recipientId) {
                 try {
+                    let title = 'Submission Rejected';
+                    let targetLabel = selectedItem.targetName || selectedItem.name || 'Item';
+                    if (activeTab === 'idols') {
+                        title = 'Idol Submission Rejected';
+                        targetLabel = selectedItem.name || 'Idol';
+                    } else if (activeTab === 'groups') {
+                        title = 'Group Submission Rejected';
+                        targetLabel = selectedItem.name || 'Group';
+                    } else if (activeTab === 'edits') {
+                        title = 'Edit Request Rejected';
+                        targetLabel = selectedItem.targetName || 'Group/Idol';
+                    } else if (activeTab === 'deletions') {
+                        title = 'Delete Request Rejected';
+                        targetLabel = selectedItem.targetName || 'Item';
+                    }
+
                     await addDoc(collection(db, 'notifications'), {
                         recipientId: recipientId,
                         type: 'system',
-                        title: 'Edit Request Rejected',
-                        message: `Your edit request for ${selectedItem.targetName || 'Group/Idol'} was rejected. Reason: ${rejectReason}`,
+                        title,
+                        message: `Your request for ${targetLabel} was rejected.${rejectReason.trim() ? ` Reason: ${rejectReason.trim()}` : ''}`,
                         read: false,
                         createdAt: serverTimestamp()
                     });

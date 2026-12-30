@@ -838,7 +838,7 @@ function AppContent() {
                   exit={{ opacity: 0, scale: 0.95 }}
                 >
                   <ProfilePage
-                    onBack={() => navigate(-1)}
+                    onBack={() => navigate('/')}
                     idols={idols}
                     groups={groups}
                     onSelectIdol={handleCardClick}
@@ -858,7 +858,7 @@ function AppContent() {
                   <FavoritesPage
                     idols={idols}
                     groups={groups}
-                    onBack={() => navigate(-1)}
+                    onBack={() => navigate('/')}
                     onSelectIdol={handleCardClick}
                     onSelectGroup={handleGroupClick}
                     onFavoriteIdol={handleFavoriteIdol}
@@ -933,7 +933,7 @@ function AppContent() {
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.95 }}
                     >
-                      <AdminManagement onBack={() => navigate(-1)} />
+                      <AdminManagement onBack={() => navigate('/')} />
                     </motion.div>
                   </RequireAdmin>
                 }
@@ -949,7 +949,7 @@ function AppContent() {
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.95 }}
                     >
-                      <AdminUserManagement onBack={() => navigate(-1)} />
+                      <AdminUserManagement onBack={() => navigate('/admin')} />
                     </motion.div>
                   </RequireAdmin>
                 }
@@ -981,7 +981,7 @@ function AppContent() {
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.95 }}
                     >
-                      <AdminDashboard onBack={() => navigate(-1)} />
+                      <AdminDashboard onBack={() => navigate('/admin')} />
                     </motion.div>
                   </RequireAdmin>
                 }
@@ -997,7 +997,7 @@ function AppContent() {
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.95 }}
                     >
-                      <AdminAwardManagement onBack={() => navigate(-1)} />
+                      <AdminAwardManagement onBack={() => navigate('/admin')} />
                     </motion.div>
                   </RequireAdmin>
                 }
@@ -1022,7 +1022,7 @@ function AppContent() {
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.95 }}
                     >
-                      <AdminAuditLogs onBack={() => navigate(-1)} />
+                      <AdminAuditLogs onBack={() => navigate('/admin')} />
                     </motion.div>
                   </RequireAdmin>
                 }
@@ -1112,7 +1112,7 @@ function AdminSubmissionsRoute() {
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.95 }}
     >
-      <AdminSubmissionDashboard onBack={() => navigate(-1)} initialTab={validTab} />
+      <AdminSubmissionDashboard onBack={() => navigate('/admin')} initialTab={validTab} />
     </motion.div>
   );
 }
@@ -1132,7 +1132,7 @@ function GroupRouteWrapper({ groups, idols, handleMemberClick, onUpdateGroup, on
       <GroupPage
         group={group}
         members={members}
-        onBack={() => navigate(-1)}
+        onBack={() => navigate('/')}
         onMemberClick={handleMemberClick}
         onUpdateGroup={onUpdateGroup}
         onDeleteGroup={onDeleteGroup}

@@ -286,7 +286,7 @@ export function CompanyDetailPage() {
             <div className="max-w-4xl mx-auto px-4 py-12 text-center">
                 <button
                     type="button"
-                    onClick={() => navigate(-1)}
+                    onClick={() => navigate('/')}
                     className={cn(
                         'inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-widest border transition-colors mb-8',
                         theme === 'dark' ? 'border-white/10 text-white hover:bg-white/5' : 'border-slate-200 text-slate-900 hover:bg-slate-50'
@@ -332,7 +332,7 @@ export function CompanyDetailPage() {
                 <div className="flex items-center gap-2">
                     <button
                         type="button"
-                        onClick={() => navigate(-1)}
+                        onClick={() => navigate('/')}
                         className={cn(
                             'p-3 rounded-2xl transition-all active:scale-95 shadow-sm border',
                             theme === 'dark'

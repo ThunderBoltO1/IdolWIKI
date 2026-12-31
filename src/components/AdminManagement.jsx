@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../context/LanguageContext';
-import { ArrowLeft, Users, LayoutDashboard, Building2, FileText, Trophy, History, Settings } from 'lucide-react';
+import { ArrowLeft, Users, LayoutDashboard, Building2, FileText, Trophy, History, Settings, Flag } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { BackgroundShapes } from './BackgroundShapes';
 
@@ -18,7 +18,8 @@ export function AdminManagement({ onBack }) {
         { titleKey: 'admin.companyManagement', descKey: 'admin.companyManagementDesc', icon: Building2, color: 'text-purple-500', bg: 'bg-purple-500/10', borderColor: 'border-purple-500/20', gradient: 'from-purple-500/5', onClick: () => navigate('/admin/companies') },
         { titleKey: 'admin.pendingSubmissions', descKey: 'admin.pendingSubmissionsDesc', icon: FileText, color: 'text-orange-500', bg: 'bg-orange-500/10', borderColor: 'border-orange-500/20', gradient: 'from-orange-500/5', onClick: () => navigate('/admin/submissions') },
         { titleKey: 'admin.awardManagement', descKey: 'admin.awardManagementDesc', icon: Trophy, color: 'text-yellow-500', bg: 'bg-yellow-500/10', borderColor: 'border-yellow-500/20', gradient: 'from-yellow-500/5', onClick: () => navigate('/admin/awards') },
-        { titleKey: 'admin.auditLogs', descKey: 'admin.auditLogsDesc', icon: History, color: 'text-cyan-500', bg: 'bg-cyan-500/10', borderColor: 'border-cyan-500/20', gradient: 'from-cyan-500/5', onClick: () => navigate('/admin/audit-logs') }
+        { titleKey: 'admin.auditLogs', descKey: 'admin.auditLogsDesc', icon: History, color: 'text-cyan-500', bg: 'bg-cyan-500/10', borderColor: 'border-cyan-500/20', gradient: 'from-cyan-500/5', onClick: () => navigate('/admin/audit-logs') },
+        { titleKey: 'admin.reports', descKey: 'admin.reportsDesc', icon: Flag, color: 'text-red-500', bg: 'bg-red-500/10', borderColor: 'border-red-500/20', gradient: 'from-red-500/5', onClick: () => navigate('/admin/reports') }
     ], [navigate]);
 
     return (

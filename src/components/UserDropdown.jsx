@@ -7,7 +7,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../context/LanguageContext';
 import { convertDriveLink } from '../lib/storage';
 
-export function UserDropdown({ user, isAdmin, onProfileClick, onEditProfileClick, onFavoritesClick, onLogoutRequest }) {
+export function UserDropdown({ user, isAdmin, onProfileClick, onFavoritesClick, onLogoutRequest }) {
     const { theme } = useTheme();
     const t = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
@@ -26,7 +26,6 @@ export function UserDropdown({ user, isAdmin, onProfileClick, onEditProfileClick
 
     const userMenuItems = [
         { label: t('userMenu.profile'), icon: User, action: onProfileClick },
-        { label: t('userMenu.editProfile'), icon: Settings, action: onEditProfileClick },
         { label: t('userMenu.favorites'), icon: Star, action: onFavoritesClick },
     ];
 

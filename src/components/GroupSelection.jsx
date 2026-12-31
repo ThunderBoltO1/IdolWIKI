@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, ChevronDown, TrendingUp, Users, Star, LayoutGrid, Music, ZoomIn, ZoomOut, Sparkles, Loader2, X, Calendar, Globe, Building2, Share2, Check, RotateCcw, Search } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, calculateZodiac } from '../lib/utils';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
@@ -772,25 +772,4 @@ function SkeletonCard({ theme }) {
             </div>
         </motion.div>
     );
-}
-
-function calculateZodiac(dateString) {
-    if (!dateString) return null;
-    const date = new Date(dateString);
-    const day = date.getDate();
-    const month = date.getMonth() + 1;
-
-    if ((month === 3 && day >= 21) || (month === 4 && day <= 19)) return "Aries ♈";
-    if ((month === 4 && day >= 20) || (month === 5 && day <= 20)) return "Taurus ♉";
-    if ((month === 5 && day >= 21) || (month === 6 && day <= 20)) return "Gemini ♊";
-    if ((month === 6 && day >= 21) || (month === 7 && day <= 22)) return "Cancer ♋";
-    if ((month === 7 && day >= 23) || (month === 8 && day <= 22)) return "Leo ♌";
-    if ((month === 8 && day >= 23) || (month === 9 && day <= 22)) return "Virgo ♍";
-    if ((month === 9 && day >= 23) || (month === 10 && day <= 22)) return "Libra ♎";
-    if ((month === 10 && day >= 23) || (month === 11 && day <= 21)) return "Scorpio ♏";
-    if ((month === 11 && day >= 22) || (month === 12 && day <= 21)) return "Sagittarius ♐";
-    if ((month === 12 && day >= 22) || (month === 1 && day <= 19)) return "Capricorn ♑";
-    if ((month === 1 && day >= 20) || (month === 2 && day <= 18)) return "Aquarius ♒";
-    if ((month === 2 && day >= 19) || (month === 3 && day <= 20)) return "Pisces ♓";
-    return null;
 }

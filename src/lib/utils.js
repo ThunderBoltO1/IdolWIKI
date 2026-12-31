@@ -60,24 +60,32 @@ export function getYouTubeEmbedSrc(url) {
     if (!url) return null;
     try {
         const urlObj = new URL(url);
-        if (urlObj.hostname?.includes('youtube.com')) {
+        const host = urlObj.hostname.toLowerCase();
+        const allowedYouTubeHosts = new Set([
+            'youtube.com',
+            'www.youtube.com',
+            'm.youtube.com',
+            'youtube-nocookie.com',
+            'www.youtube-nocookie.com'
+        ]);
+        if (allowedYouTubeHosts.has(host)) {
             const listId = urlObj.searchParams.get('list');
             if (listId) {
-                return `https://www.youtube.com/embed/videoseries?list=${listId}`;
+                return `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(listId)}`;
             }
             const v = urlObj.searchParams.get('v');
-            if (v) return `https://www.youtube.com/embed/${v}`;
+            if (v) return `https://www.youtube.com/embed/${encodeURIComponent(v)}`;
             if (urlObj.pathname?.startsWith('/embed/')) {
                 const id = urlObj.pathname.substring('/embed/'.length).split('?')[0];
-                if (id && id !== 'videoseries') return `https://www.youtube.com/embed/${id}`;
+                if (id && id !== 'videoseries') return `https://www.youtube.com/embed/${encodeURIComponent(id)}`;
             }
-        } else if (urlObj.hostname === 'youtu.be') {
+        } else if (host === 'youtu.be' || host === 'www.youtu.be') {
             const videoId = urlObj.pathname?.substring(1)?.split('?')[0];
-            if (videoId) return `https://www.youtube.com/embed/${videoId}`;
+            if (videoId) return `https://www.youtube.com/embed/${encodeURIComponent(videoId)}`;
         }
-    } catch (e) {
-        if (url.length === 11 && !url.includes('/') && !url.includes('.')) {
-            return `https://www.youtube.com/embed/${url}`;
+    } catch {
+        if (/^[a-zA-Z0-9_-]{11}$/.test(url)) {
+            return `https://www.youtube.com/embed/${encodeURIComponent(url)}`;
         }
     }
     return null;
@@ -125,4 +133,26 @@ export function getRelativeTime(timestamp) {
     if (hours > 0) return `${hours}h ago`;
     if (minutes > 0) return `${minutes}m ago`;
     return 'Just now';
+}
+
+export function calculateZodiac(dateString) {
+    if (!dateString) return null;
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return null;
+    const day = date.getDate();
+    const month = date.getMonth() + 1;
+
+    if ((month === 3 && day >= 21) || (month === 4 && day <= 19)) return "Aries ♈";
+    if ((month === 4 && day >= 20) || (month === 5 && day <= 20)) return "Taurus ♉";
+    if ((month === 5 && day >= 21) || (month === 6 && day <= 20)) return "Gemini ♊";
+    if ((month === 6 && day >= 21) || (month === 7 && day <= 22)) return "Cancer ♋";
+    if ((month === 7 && day >= 23) || (month === 8 && day <= 22)) return "Leo ♌";
+    if ((month === 8 && day >= 23) || (month === 9 && day <= 22)) return "Virgo ♍";
+    if ((month === 9 && day >= 23) || (month === 10 && day <= 22)) return "Libra ♎";
+    if ((month === 10 && day >= 23) || (month === 11 && day <= 21)) return "Scorpio ♏";
+    if ((month === 11 && day >= 22) || (month === 12 && day <= 21)) return "Sagittarius ♐";
+    if ((month === 12 && day >= 22) || (month === 1 && day <= 19)) return "Capricorn ♑";
+    if ((month === 1 && day >= 20) || (month === 2 && day <= 18)) return "Aquarius ♒";
+    if ((month === 2 && day >= 19) || (month === 3 && day <= 20)) return "Pisces ♓";
+    return null;
 }

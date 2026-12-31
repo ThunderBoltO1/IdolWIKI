@@ -16,7 +16,19 @@ service cloud.firestore {
     // 1. ข้อมูลผู้ใช้ (Users)
     match /users/{userId} {
       allow read: if signedIn();
-      allow write: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if signedIn() && (
+        isAdmin() || (
+          request.auth.uid == userId &&
+          request.resource.data.role == 'user'
+        )
+      );
+      allow update: if signedIn() && (
+        isAdmin() || (
+          request.auth.uid == userId &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'banned', 'bannedAt', 'banReason', 'deleted'])
+        )
+      );
+      allow delete: if isAdmin();
      
       match /friends/{friendId} {
         allow read: if signedIn() && (request.auth.uid == userId || request.auth.uid == friendId);
@@ -25,10 +37,12 @@ service cloud.firestore {
     }
 
     // 2. ระบบ Username
+    // หมายเหตุ: ควรย้าย username -> email lookup ไปไว้หลัง Cloud Function ในอนาคต
+    // ปัจจุบันปิด list สำหรับผู้ใช้ทั่วไปเพื่อป้องกันการกวาดดึงอีเมลทั้งหมด (คง get ไว้ให้ login ด้วย username ได้)
     match /usernames/{username} {
-      allow read: if true;
-      allow create: if signedIn();
-      allow list: if signedIn();
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
       allow update, delete: if false;
     }
 
@@ -72,7 +86,11 @@ service cloud.firestore {
       allow update: if signedIn() && (
         resource.data.userId == request.auth.uid || 
         isAdmin() ||
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy', 'replies'])
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes', 'likedBy']) ||
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies']) &&
+          request.resource.data.replies.size() == resource.data.get('replies', []).size() + 1
+        )
       );
       allow delete: if signedIn() && (
         resource.data.userId == request.auth.uid || isAdmin()
@@ -82,7 +100,9 @@ service cloud.firestore {
     // 6. ระบบแจ้งเตือน (Notifications)
     match /notifications/{notificationId} {
       allow read, update, delete: if signedIn() && resource.data.recipientId == request.auth.uid;
-      allow create: if signedIn();
+      allow create: if signedIn() &&
+        request.resource.data.keys().hasAll(['recipientId', 'createdAt']) &&
+        (!('senderId' in request.resource.data) || request.resource.data.senderId == request.auth.uid);
     }
 
     // 7. คำขอเป็นเพื่อน (Friend Requests)
@@ -108,7 +128,7 @@ service cloud.firestore {
     // 9. Logs & Reports
     match /auditLogs/{logId} {
       allow read: if isAdmin();
-      allow create: if signedIn();
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
       allow update, delete: if false;
     }
     
@@ -120,7 +140,7 @@ service cloud.firestore {
 
     match /activityLogs/{logId} {
       allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
-      allow create: if signedIn();
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
       allow update, delete: if false;
     }
 
@@ -131,24 +151,30 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // 10. ระบบรออนุมัติ (Pending Submissions) - เพิ่มส่วนนี้เพื่อแก้ Error Permission Denied
+    // 10. ระบบรออนุมัติ (Pending Submissions)
     match /pendingIdols/{docId} {
       allow read: if isAdmin();
-      allow create: if signedIn();
+      allow create: if signedIn() &&
+        request.resource.data.submittedBy == request.auth.uid &&
+        request.resource.data.status == 'pending';
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
     match /pendingGroups/{docId} {
       allow read: if isAdmin();
-      allow create: if signedIn();
+      allow create: if signedIn() &&
+        request.resource.data.submittedBy == request.auth.uid &&
+        request.resource.data.status == 'pending';
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
     match /editRequests/{requestId} {
       allow read: if isAdmin();
-      allow create: if signedIn();
+      allow create: if signedIn() &&
+        request.resource.data.submittedBy == request.auth.uid &&
+        request.resource.data.status == 'pending';
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
@@ -156,7 +182,9 @@ service cloud.firestore {
     // คำขอลบ (รออนุมัติ) — ส่งคำขอได้ถ้า login, อ่าน/อนุมัติ/ปฏิเสธได้เฉพาะแอดมิน
     match /deleteRequests/{requestId} {
       allow read: if isAdmin();
-      allow create: if signedIn();
+      allow create: if signedIn() &&
+        request.resource.data.submittedBy == request.auth.uid &&
+        request.resource.data.status == 'pending';
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }

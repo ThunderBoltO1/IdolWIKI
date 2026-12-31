@@ -78,16 +78,14 @@ export function AdminDashboard({ onBack }) {
 
                 const activityQuery = query(collection(db, 'activityLogs'), where('timestamp', '>=', sevenDaysAgo));
                 const topIdolsQuery = query(collection(db, 'idols'), orderBy('likes', 'desc'), limit(5));
-                const topGroupsQuery = query(collection(db, 'groups'), orderBy('favorites', 'desc'), limit(5));
 
                 // Fetch other counts and activity logs
-                const [usersSnap, idolsSnap, groupsSnap, commentsSnap, topIdolsSnap, topGroupsSnap] = await Promise.all([
+                const [usersSnap, idolsSnap, groupsSnap, commentsSnap, topIdolsSnap] = await Promise.all([
                     getCountFromServer(collection(db, 'users')),
                     getCountFromServer(collection(db, 'idols')),
                     getDocs(collection(db, 'groups')),
                     getCountFromServer(collection(db, 'comments')),
                     getDocs(topIdolsQuery),
-                    getDocs(topGroupsQuery),
                     // Trash count estimate (checking just users for now or maybe parallel)
                     getCountFromServer(query(collection(db, 'users'), where('deleted', '==', true)))
                 ]);
@@ -121,10 +119,14 @@ export function AdminDashboard({ onBack }) {
                 const topIdolsData = topIdolsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                 setTopIdols(topIdolsData);
 
-                const topGroupsData = topGroupsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-                setTopGroups(topGroupsData);
-
                 const groupsData = groupsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                // คำนวณจำนวน favorites จริงจาก array favoritedBy แทน field favorites ที่ไม่ได้ใช้
+                const topGroupsData = [...groupsData]
+                    .filter(g => !g.deleted)
+                    .map(g => ({ ...g, favoritesCount: (g.favoritedBy || []).length }))
+                    .sort((a, b) => b.favoritesCount - a.favoritesCount)
+                    .slice(0, 5);
+                setTopGroups(topGroupsData);
                 const awardsData = groupsData
                     .map(group => ({
                         name: group.name,
@@ -520,7 +522,7 @@ export function AdminDashboard({ onBack }) {
                                         </div>
                                         <div className={cn("px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5", theme === 'dark' ? "bg-yellow-500/10 text-yellow-500" : "bg-yellow-500/5 text-yellow-600")}>
                                             <Star size={12} fill="currentColor" />
-                                            {group.favorites?.toLocaleString()}
+                                            {(group.favoritesCount ?? (group.favoritedBy || []).length).toLocaleString()}
                                         </div>
                                     </motion.div>
                                 ))}

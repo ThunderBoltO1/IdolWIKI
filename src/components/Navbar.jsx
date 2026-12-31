@@ -12,7 +12,7 @@ import { FriendDropdown } from './FriendDropdown';
 import { AddMenu } from './AddMenu';
 import { UserDropdown } from './UserDropdown';
 
-export function Navbar({ onAddClick, onAddGroupClick, onAddCompanyClick, onLoginClick, onProfileClick, onEditProfileClick, onHomeClick, onFavoritesClick, onNotificationClick, onManageUsersClick, onManageReportsClick, onManageCompaniesClick, onDashboardClick, searchTerm, onSearchChange, onLogoutRequest }) {
+export function Navbar({ onAddClick, onAddGroupClick, onAddCompanyClick, onLoginClick, onProfileClick, onHomeClick, onFavoritesClick, onNotificationClick, onManageUsersClick, onManageReportsClick, onManageCompaniesClick, onDashboardClick, searchTerm, onSearchChange, onLogoutRequest }) {
     const { user, isAdmin } = useAuth();
     const { theme, themeMode, toggleTheme } = useTheme();
     const { lang, toggleLang } = useLanguage();
@@ -137,7 +137,6 @@ export function Navbar({ onAddClick, onAddGroupClick, onAddCompanyClick, onLogin
                                     }}
                                     isAdmin={isAdmin}
                                     onProfileClick={onProfileClick}
-                                    onEditProfileClick={onEditProfileClick}
                                     onFavoritesClick={onFavoritesClick}
                                     onLogoutRequest={onLogoutRequest}
                                 />

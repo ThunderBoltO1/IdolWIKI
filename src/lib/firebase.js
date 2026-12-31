@@ -4,15 +4,15 @@ import { getFirestore, enableIndexedDbPersistence } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 import { getAnalytics } from "firebase/analytics";
 
-// Your web app's Firebase configuration
+// Your web app's Firebase configuration (reads from VITE_FIREBASE_* env vars when set)
 const firebaseConfig = {
-    apiKey: "AIzaSyD3M7n5G9MRR2xqAel05dCX1W_RjL6gdEo",
-    authDomain: "idolwiki-490f9.firebaseapp.com",
-    projectId: "idolwiki-490f9",
-    storageBucket: "idolwiki-490f9.firebasestorage.app",
-    messagingSenderId: "772690307812",
-    appId: "1:772690307812:web:4ef1ab759cd478fcf35af1",
-    measurementId: "G-LKZ7LR0KPJ"
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyD3M7n5G9MRR2xqAel05dCX1W_RjL6gdEo",
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "idolwiki-490f9.firebaseapp.com",
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "idolwiki-490f9",
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "idolwiki-490f9.firebasestorage.app",
+    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "772690307812",
+    appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:772690307812:web:4ef1ab759cd478fcf35af1",
+    measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-LKZ7LR0KPJ"
 };
 
 // Initialize Firebase

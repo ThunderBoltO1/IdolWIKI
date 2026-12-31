@@ -35,6 +35,7 @@ const AdminUserManagement = React.lazy(() => import('./components/AdminUserManag
 const AdminDashboard = React.lazy(() => import('./components/AdminDashboard').then(module => ({ default: module.AdminDashboard })));
 const AdminAwardManagement = React.lazy(() => import('./components/AdminAwardManagement').then(module => ({ default: module.AdminAwardManagement })));
 const AdminAuditLogs = React.lazy(() => import('./components/AdminAuditLogs').then(module => ({ default: module.AdminAuditLogs })));
+const AdminReports = React.lazy(() => import('./components/AdminReports').then(module => ({ default: module.AdminReports })));
 const AdminSubmissionDashboard = React.lazy(() => import('./components/AdminSubmissionDashboard').then(module => ({ default: module.AdminSubmissionDashboard })));
 const IdolModal = React.lazy(() => import('./components/IdolModal').then(module => ({ default: module.IdolModal })));
 const CompanyDetailPage = React.lazy(() => import('./components/CompanyDetailPage').then(module => ({ default: module.CompanyDetailPage })));
@@ -739,7 +740,6 @@ function AppContent() {
           }
           navigate('/profile');
         }}
-        onEditProfileClick={() => navigate('/profile')}
         onHomeClick={() => navigate('/')}
         onFavoritesClick={() => navigate('/favorites')}
         onNotificationClick={handleNotificationClick}
@@ -1023,6 +1023,22 @@ function AppContent() {
                       exit={{ opacity: 0, scale: 0.95 }}
                     >
                       <AdminAuditLogs onBack={() => navigate('/admin')} />
+                    </motion.div>
+                  </RequireAdmin>
+                }
+              />
+
+              <Route
+                path="/admin/reports"
+                element={
+                  <RequireAdmin>
+                    <motion.div
+                      key="admin-reports"
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                    >
+                      <AdminReports onBack={() => navigate('/admin')} />
                     </motion.div>
                   </RequireAdmin>
                 }

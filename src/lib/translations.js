@@ -78,6 +78,8 @@ const translations = {
         awardManagementDesc: { en: 'Manage awards & achievements', th: 'จัดการรางวัลและความสำเร็จ' },
         auditLogs: { en: 'Audit Logs', th: 'บันทึกการตรวจสอบ' },
         auditLogsDesc: { en: 'View system activity & changes', th: 'ดูกิจกรรมและการเปลี่ยนแปลงของระบบ' },
+        reports: { en: 'Reports', th: 'รายงานปัญหา' },
+        reportsDesc: { en: 'Review user & content reports', th: 'ตรวจสอบรายงานผู้ใช้และเนื้อหา' },
     },
     home: {
         heroTitle1: { en: 'Discover Your', th: 'ค้นพบ' },

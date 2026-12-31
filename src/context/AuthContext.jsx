@@ -60,7 +60,7 @@ export const AuthProvider = ({ children }) => {
                                 email: firebaseUser.email,
                                 name: firebaseUser.displayName,
                                 avatar: firebaseUser.photoURL,
-                                role: (firebaseUser.email === 'admin@example.com' || firebaseUser.email === 'mctv2541@gmail.com') ? 'admin' : 'user'
+                                role: 'user'
                             });
                         }
                         setIsLoading(false);
@@ -133,7 +133,6 @@ export const AuthProvider = ({ children }) => {
     const register = async (name, username, email, password) => {
         setIsLoading(true);
         const lowerUsername = username.toLowerCase().trim();
-        console.log("Starting registration for:", email, "with username:", lowerUsername);
         try {
             // 1. Check if username exists
             const usernameDoc = await getDoc(doc(db, 'usernames', lowerUsername));
@@ -143,7 +142,6 @@ export const AuthProvider = ({ children }) => {
 
             const userCredential = await createUserWithEmailAndPassword(auth, email, password);
             const firebaseUser = userCredential.user;
-            console.log("Firebase Auth user created:", firebaseUser.uid);
 
             // 2. Update basic profile
             await updateProfile(firebaseUser, { displayName: name });
@@ -159,21 +157,19 @@ export const AuthProvider = ({ children }) => {
                 name: name,
                 username: lowerUsername,
                 email: email,
-                role: (email === 'admin@example.com' || email === 'mctv2541@gmail.com') ? 'admin' : 'user',
+                role: 'user',
                 avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=60',
                 createdAt: new Date().toISOString(),
                 isOnline: true
             };
 
             await setDoc(doc(db, 'users', firebaseUser.uid), userData);
-            console.log("Firestore user document created for:", firebaseUser.uid);
 
             setUser({ uid: firebaseUser.uid, ...userData });
             await logActivity(firebaseUser.uid, 'register');
             return firebaseUser;
         } catch (error) {
-            console.error("Registration failed at step:", error.code || 'unknown');
-            console.error("Full error details:", error);
+            console.error("Registration failed:", error.code || 'unknown');
             throw error;
         } finally {
             setIsLoading(false);

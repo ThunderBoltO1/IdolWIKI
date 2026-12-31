@@ -49,23 +49,22 @@ export const GroupCard = React.memo(function GroupCard({ group, onClick, onFavor
                     onClick();
                 }
             }}
-            whileHover={{ y: -4 }}
             className={cn(
                 // ใช้ aspect-[4/3] เพื่อให้รูปวงแนวนอนแสดงสมาชิกครบ ไม่โดนซูมจนล้นขอบการ์ด
-                "@container group relative aspect-[4/3] rounded-[24px] @xs:rounded-[32px] @md:rounded-[40px] overflow-hidden cursor-pointer transition-shadow duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-pink",
-                theme === 'dark' ? "bg-slate-900 shadow-[0_24px_48px_-14px_rgba(0,0,0,0.75)]" : "bg-white shadow-xl shadow-slate-200/80",
+                "@container group relative aspect-[4/3] rounded-[24px] @xs:rounded-[32px] @md:rounded-[40px] overflow-hidden cursor-pointer transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-1 will-change-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-pink",
+                theme === 'dark' ? "bg-slate-900 shadow-[0_18px_36px_-14px_rgba(0,0,0,0.65)]" : "bg-white shadow-lg shadow-slate-200/80",
                 !imageLoaded && !imageError && "animate-pulse"
             )}
         >
             {/* Top-left badges */}
             <div className="absolute top-3 left-3 @xs:top-4 @xs:left-4 z-20 flex flex-col gap-1.5 items-start">
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/10 text-white text-[9px] @xs:text-[10px] font-black uppercase tracking-widest shadow-md">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 border border-white/10 text-white text-[9px] @xs:text-[10px] font-black uppercase tracking-widest shadow-md">
                     <Users size={12} className="text-brand-pink shrink-0" />
                     <span>Group</span>
                 </div>
                 {isInactive && (
                     <div className="overflow-hidden ring-1 ring-white/20 rounded-lg shadow-lg skew-x-[-10deg]">
-                        <div className="flex items-center gap-1.5 px-2.5 py-1 bg-black/60 backdrop-blur-md text-white border-l-3 border-amber-400">
+                        <div className="flex items-center gap-1.5 px-2.5 py-1 bg-black/75 text-white border-l-3 border-amber-400">
                             <span className="relative flex h-1.5 w-1.5 shrink-0">
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
                                 <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500"></span>
@@ -86,7 +85,7 @@ export const GroupCard = React.memo(function GroupCard({ group, onClick, onFavor
                         e.stopPropagation();
                         onFavorite();
                     }}
-                    className="absolute top-3 right-3 @xs:top-4 @xs:right-4 z-20 p-2 @xs:p-2.5 rounded-full bg-black/45 backdrop-blur-md border border-white/10 text-white hover:text-yellow-400 hover:border-yellow-400/30 transition-colors"
+                    className="absolute top-3 right-3 @xs:top-4 @xs:right-4 z-20 p-2 @xs:p-2.5 rounded-full bg-black/60 border border-white/10 text-white hover:text-yellow-400 hover:border-yellow-400/30 transition-colors"
                     title={group.isFavorite ? "Unfavorite Group" : "Favorite Group"}
                 >
                     <motion.div animate={controls}>
@@ -159,9 +158,9 @@ export const GroupCard = React.memo(function GroupCard({ group, onClick, onFavor
                     )}
                 </div>
 
-                {/* Hover footer row (no overlap with title) */}
-                <div className="mt-2.5 flex items-center justify-between gap-2 max-h-0 opacity-0 overflow-hidden group-hover:max-h-14 group-hover:opacity-100 transition-all duration-300">
-                    <div className="flex items-center gap-1.5 text-[10px] @xs:text-xs text-white font-black uppercase tracking-wider bg-white/15 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-white/20 whitespace-nowrap">
+                {/* Hover footer row — GPU transform/opacity only (no max-height reflow) */}
+                <div className="mt-2.5 flex items-center justify-between gap-2 opacity-0 translate-y-2 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 transition-[transform,opacity] duration-200 ease-out">
+                    <div className="flex items-center gap-1.5 text-[10px] @xs:text-xs text-white font-black uppercase tracking-wider bg-black/55 px-2.5 py-1.5 rounded-xl border border-white/20 whitespace-nowrap">
                         <Users size={12} className="text-brand-pink shrink-0" />
                         <span>{(group.members || []).length} Members</span>
                     </div>

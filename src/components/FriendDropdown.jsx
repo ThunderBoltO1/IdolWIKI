@@ -8,6 +8,7 @@ import { useTheme } from '../context/ThemeContext';
 import { db } from '../lib/firebase';
 import { cn } from '../lib/utils';
 import { convertDriveLink } from '../lib/storage';
+import { UserAvatar } from './UserAvatar';
 import { ConfirmationModal } from './ConfirmationModal';
 
 const requestId = (fromUid, toUid) => `${fromUid}__${toUid}`;
@@ -647,24 +648,13 @@ export function FriendDropdown() {
                                                     theme === 'dark' ? "border-white/10 bg-slate-950/30" : "border-slate-200 bg-white"
                                                 )}
                                             >
-                                                {(req.fromAvatar && req.fromAvatar.trim()) && (
-                                                    <div className="w-10 h-10 rounded-full overflow-hidden border shrink-0">
-                                                        {(() => {
-                                                            const avatarUrl = convertDriveLink(req.fromAvatar);
-                                                            return avatarUrl ? (
-                                                                <img
-                                                                    src={avatarUrl}
-                                                                    alt=""
-                                                                    className="w-full h-full object-cover"
-                                                                    onError={(e) => {
-                                                                        e.target.onerror = null;
-                                                                        e.target.src = '';
-                                                                    }}
-                                                                />
-                                                            ) : null;
-                                                        })()}
-                                                    </div>
-                                                )}
+                                                <UserAvatar
+                                                    src={req.fromAvatar}
+                                                    name={req.fromName}
+                                                    username={req.fromUsername}
+                                                    className="w-10 h-10 rounded-full border border-slate-200/70 dark:border-white/10"
+                                                    textClassName="text-sm font-bold"
+                                                />
                                                 <div className="flex-1 min-w-0">
                                                     <div className={cn("text-xs font-black truncate", theme === 'dark' ? 'text-white' : 'text-slate-900')}>
                                                         {req.fromName || 'Unknown'}
@@ -774,24 +764,13 @@ export function FriendDropdown() {
                                                     theme === 'dark' ? "border-white/10 bg-slate-950/30" : "border-slate-200 bg-white"
                                                 )}
                                             >
-                                                {(friend.avatar && friend.avatar.trim()) && (
-                                                    <div className="w-10 h-10 rounded-full overflow-hidden border shrink-0">
-                                                        {(() => {
-                                                            const avatarUrl = convertDriveLink(friend.avatar);
-                                                            return avatarUrl ? (
-                                                                <img
-                                                                    src={avatarUrl}
-                                                                    alt=""
-                                                                    className="w-full h-full object-cover"
-                                                                    onError={(e) => {
-                                                                        e.target.onerror = null;
-                                                                        e.target.src = '';
-                                                                    }}
-                                                                />
-                                                            ) : null;
-                                                        })()}
-                                                    </div>
-                                                )}
+                                                <UserAvatar
+                                                    src={friend.avatar}
+                                                    name={friend.name}
+                                                    username={friend.username}
+                                                    className="w-10 h-10 rounded-full border border-slate-200/70 dark:border-white/10"
+                                                    textClassName="text-sm font-bold"
+                                                />
                                                 <div className="flex-1 min-w-0">
                                                     <div className={cn("text-xs font-black truncate", theme === 'dark' ? 'text-white' : 'text-slate-900')}>
                                                         {friend.name || 'Unknown'}

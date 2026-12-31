@@ -6,6 +6,7 @@ import { cn } from '../lib/utils';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from '../context/LanguageContext';
 import { convertDriveLink } from '../lib/storage';
+import { UserAvatar } from './UserAvatar';
 
 export function UserDropdown({ user, isAdmin, onProfileClick, onFavoritesClick, onLogoutRequest }) {
     const { theme } = useTheme();
@@ -32,13 +33,15 @@ export function UserDropdown({ user, isAdmin, onProfileClick, onFavoritesClick, 
     return (
         <div className="relative" ref={dropdownRef}>
             <button onClick={() => setIsOpen(!isOpen)} className="block hover:scale-110 transition-transform active:scale-100 focus:outline-none">
-                <img
-                    src={convertDriveLink(user.avatar)}
-                    alt={user.name}
+                <UserAvatar
+                    src={user.avatar}
+                    name={user.name}
+                    username={user.username}
                     className={cn(
-                        "w-9 h-9 rounded-full border object-cover shadow-sm",
+                        "w-9 h-9 rounded-full border shadow-sm",
                         theme === 'dark' ? "border-white/20" : "border-slate-200"
                     )}
+                    textClassName="text-xs font-bold"
                 />
             </button>
 

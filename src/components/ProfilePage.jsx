@@ -6,6 +6,7 @@ import { useTranslation } from '../context/LanguageContext';
 import { User, Globe, Save, ArrowLeft, CheckCircle2, Mail, Lock, Info, Loader2, Trash2, Upload, RotateCcw, Settings, Facebook, Youtube, Instagram, Star, Music } from 'lucide-react';
 import { cn, restorePageScroll } from '../lib/utils';
 import { convertDriveLink } from '../lib/storage';
+import { UserAvatar } from './UserAvatar';
 import { uploadImage, deleteImage, validateFile, compressImage } from '../lib/upload';
 import { useToast } from './Toast';
 import { BackgroundShapes } from './BackgroundShapes';
@@ -23,7 +24,7 @@ const TiktokIcon = ({ size = 24, className }) => (
     </svg>
 );
 
-export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onFavoriteIdol, onEditIdol }) => {
+export const ProfilePage = ({ onBack }) => {
     const { user, updateUser, changeEmail } = useAuth();
     const { theme } = useTheme();
     const t = useTranslation();
@@ -56,7 +57,6 @@ export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onF
             });
         }
     }, [user]);
-    const [activeTab, setActiveTab] = useState('profile');
     const [loading, setLoading] = useState(false);
     const [success, setSuccess] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
@@ -166,68 +166,6 @@ export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onF
                         )}>
                             Customize your presence in the K-Pop Universe
                         </p>
-
-                        {/* Tabs */}
-                        <div className="flex gap-2 mt-6">
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab('profile')}
-                                className={cn(
-                                    "px-4 py-2 rounded-xl text-sm font-black uppercase tracking-wider transition-all",
-                                    activeTab === 'profile'
-                                        ? "bg-brand-pink text-white shadow-lg shadow-brand-pink/20"
-                                        : theme === 'dark'
-                                            ? "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white border border-white/5"
-                                            : "bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900 border border-slate-200"
-                                )}
-                            >
-                                <Settings size={14} className="inline mr-2" />
-                                Profile
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab('idolFav')}
-                                className={cn(
-                                    "px-4 py-2 rounded-xl text-sm font-black uppercase tracking-wider transition-all flex items-center gap-2",
-                                    activeTab === 'idolFav'
-                                        ? "bg-brand-pink text-white shadow-lg shadow-brand-pink/20"
-                                        : theme === 'dark'
-                                            ? "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white border border-white/5"
-                                            : "bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900 border border-slate-200"
-                                )}
-                            >
-                                <Star size={14} />
-                                Idol Fav
-                            </button>
-                        </div>
-
-                        <div className="flex items-center gap-2 mt-4">
-                            {formData.facebook && (
-                                <a href={formData.facebook} target="_blank" rel="noopener noreferrer" className={cn("p-2 rounded-full transition-all hover:scale-110", theme === 'dark' ? "bg-white/10 hover:bg-[#1877F2] text-white" : "bg-slate-100 hover:bg-[#1877F2] text-slate-600 hover:text-white")}>
-                                    <Facebook size={16} />
-                                </a>
-                            )}
-                            {formData.instagram && (
-                                <a href={formData.instagram} target="_blank" rel="noopener noreferrer" className={cn("p-2 rounded-full transition-all hover:scale-110", theme === 'dark' ? "bg-white/10 hover:bg-[#E4405F] text-white" : "bg-slate-100 hover:bg-[#E4405F] text-slate-600 hover:text-white")}>
-                                    <Instagram size={16} />
-                                </a>
-                            )}
-                            {formData.twitter && (
-                                <a href={formData.twitter} target="_blank" rel="noopener noreferrer" className={cn("p-2 rounded-full transition-all hover:scale-110", theme === 'dark' ? "bg-white/10 hover:bg-[#1DA1F2] text-white" : "bg-slate-100 hover:bg-[#1DA1F2] text-slate-600 hover:text-white")}>
-                                    <XIcon size={16} />
-                                </a>
-                            )}
-                            {formData.tiktok && (
-                                <a href={formData.tiktok} target="_blank" rel="noopener noreferrer" className={cn("p-2 rounded-full transition-all hover:scale-110", theme === 'dark' ? "bg-white/10 hover:bg-white hover:text-black text-white" : "bg-slate-100 hover:bg-black hover:text-white text-slate-600")}>
-                                    <TiktokIcon size={16} />
-                                </a>
-                            )}
-                            {formData.youtube && (
-                                <a href={formData.youtube} target="_blank" rel="noopener noreferrer" className={cn("p-2 rounded-full transition-all hover:scale-110", theme === 'dark' ? "bg-white/10 hover:bg-[#FF0000] text-white" : "bg-slate-100 hover:bg-[#FF0000] text-slate-600 hover:text-white")}>
-                                    <Youtube size={16} />
-                                </a>
-                            )}
-                        </div>
                     </div>
                 </div>
             </div>
@@ -237,41 +175,6 @@ export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onF
                 "rounded-[40px] border p-8 md:p-10",
                 theme === 'dark' ? 'bg-slate-900/40 border-white/10' : 'bg-white border-slate-200'
             )}>
-                {activeTab === 'idolFav' ? (
-                    /* Idol Fav Tab */
-                    <div>
-                        <h3 className={cn(
-                            "text-xs font-black uppercase tracking-[0.25em] mb-6 flex items-center gap-2",
-                            theme === 'dark' ? 'text-slate-400' : 'text-slate-500'
-                        )}>
-                            <Star size={16} className="text-yellow-500" />
-                            Favorite Idols
-                        </h3>
-                        {(idols.filter(i => i.isFavorite)).length === 0 ? (
-                            <div className={cn(
-                                "text-center py-16 rounded-2xl border",
-                                theme === 'dark' ? 'border-white/5 bg-slate-950/30' : 'border-slate-200 bg-slate-50'
-                            )}>
-                                <Star size={40} className={cn("mx-auto mb-4", theme === 'dark' ? "text-slate-600" : "text-slate-300")} />
-                                <p className={cn("font-bold", theme === 'dark' ? "text-slate-500" : "text-slate-400")}>No favorite idols yet</p>
-                                <p className={cn("text-sm mt-1", theme === 'dark' ? "text-slate-600" : "text-slate-500")}>Click the star on any idol to add them here</p>
-                            </div>
-                        ) : (
-                            <div className="grid gap-6 md:gap-8" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))' }}>
-                                {idols.filter(i => i.isFavorite).map(idol => (
-                                    <IdolCard
-                                        key={idol.id}
-                                        idol={idol}
-                                        groups={groups}
-                                        onClick={onSelectIdol}
-                                        onLike={onFavoriteIdol}
-                                        onEdit={onEditIdol}
-                                    />
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                ) : (
                 <form onSubmit={handleSubmit} className="space-y-8">
                     {/* Avatar Section */}
                     <div className="flex flex-col md:flex-row gap-8 items-start">
@@ -279,27 +182,17 @@ export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onF
                         <div className="flex flex-col items-center gap-4 md:w-72 w-full">
                             <div className="relative group">
                                 <div className="absolute inset-0 bg-linear-to-tr from-brand-pink to-brand-purple rounded-full blur-xl opacity-20 group-hover:opacity-40 transition-opacity" />
-                                {formData.avatar ? (
-                                    <img
-                                        src={convertDriveLink(formData.avatar)}
-                                        alt="Avatar"
-                                        className={cn(
-                                            "w-40 h-40 rounded-full border-4 object-cover shadow-2xl relative z-10 transition-transform duration-500 group-hover:scale-105",
-                                            theme === 'dark' ? "border-slate-800" : "border-white"
-                                        )}
-                                        onError={(e) => {
-                                            e.target.onerror = null;
-                                            e.target.src = '';
-                                        }}
-                                    />
-                                ) : (
-                                    <div className={cn(
-                                        "w-40 h-40 rounded-full border-4 flex items-center justify-center shadow-2xl relative z-10 transition-transform duration-500 group-hover:scale-105",
-                                        theme === 'dark' ? "border-slate-800 bg-slate-800 text-slate-500" : "border-white bg-slate-100 text-slate-400"
-                                    )}>
-                                        <User size={64} />
-                                    </div>
-                                )}
+                                <UserAvatar
+                                    src={formData.avatar}
+                                    name={formData.name || user?.name}
+                                    username={user?.username}
+                                    className={cn(
+                                        "w-40 h-40 rounded-full border-4 shadow-2xl relative z-10 transition-transform duration-500 group-hover:scale-105",
+                                        theme === 'dark' ? "border-slate-800" : "border-white"
+                                    )}
+                                    textClassName="text-5xl font-black"
+                                    alt="Avatar"
+                                />
                             </div>
                             <div className="flex flex-wrap gap-2 justify-center">
                                 {formData.avatar && (
@@ -595,7 +488,6 @@ export const ProfilePage = ({ onBack, idols = [], groups = [], onSelectIdol, onF
                         </AnimatePresence>
                     </div>
                 </form>
-                )}
             </div>
 
         </div>

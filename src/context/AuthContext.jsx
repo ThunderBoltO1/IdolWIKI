@@ -158,7 +158,7 @@ export const AuthProvider = ({ children }) => {
                 username: lowerUsername,
                 email: email,
                 role: 'user',
-                avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=60',
+                avatar: '',
                 createdAt: new Date().toISOString(),
                 isOnline: true
             };

@@ -75,7 +75,7 @@ export const MemberCard = React.memo(function MemberCard({ member, onClick, onIm
                     : "bg-white border-slate-200/80 shadow-lg shadow-slate-200/50 hover:shadow-xl hover:border-slate-300"
             )}
         >
-            <div className="absolute top-0 right-0 w-40 h-40 bg-brand-pink/5 rounded-full blur-2xl -mr-20 -mt-20 transition-colors duration-500 group-hover:bg-brand-pink/15 pointer-events-none" />
+            <div className="absolute top-0 right-0 w-40 h-40 bg-brand-pink/5 rounded-full blur-xl -mr-20 -mt-20 transition-colors duration-300 group-hover:bg-brand-pink/15 pointer-events-none" />
 
             {/* Floating Chevron so it never steals horizontal space from text/badges */}
             <div className="hidden sm:flex absolute top-4 right-4 z-20 p-2 rounded-full bg-brand-pink/10 text-brand-pink opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-1 group-hover:translate-x-0 pointer-events-none">
@@ -108,7 +108,7 @@ export const MemberCard = React.memo(function MemberCard({ member, onClick, onIm
 
                     {isInactive && (
                         <div className="absolute top-2.5 left-2.5 z-20 overflow-hidden ring-1 ring-white/20 rounded-lg shadow-lg skew-x-[-10deg]">
-                            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-black/60 backdrop-blur-md text-white border-l-3 border-amber-400">
+                            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-black/75 text-white border-l-3 border-amber-400">
                                 <span className="relative flex h-1.5 w-1.5 shrink-0">
                                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
                                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500"></span>
@@ -125,7 +125,7 @@ export const MemberCard = React.memo(function MemberCard({ member, onClick, onIm
                             whileTap={{ scale: 0.9 }}
                             onClick={handleFavoriteClick}
                             className={cn(
-                                "absolute top-2.5 right-2.5 z-20 p-2 rounded-full bg-black/45 backdrop-blur-md border transition-colors",
+                                "absolute top-2.5 right-2.5 z-20 p-2 rounded-full bg-black/60 border transition-colors",
                                 member.isFavorite ? "border-yellow-400/50 text-yellow-400" : "border-white/10 text-white hover:text-yellow-400 hover:border-yellow-400/30"
                             )}
                             title={member.isFavorite ? "Unfavorite" : "Favorite"}

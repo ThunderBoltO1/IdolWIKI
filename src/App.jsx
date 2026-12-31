@@ -918,7 +918,13 @@ function AppContent() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -20 }}
                   >
-                    <PublicProfilePage />
+                    <PublicProfilePage
+                      idols={idols}
+                      groups={groups}
+                      onSelectIdol={handleCardClick}
+                      onFavoriteIdol={handleFavoriteIdol}
+                      onEditIdol={handleEditIdol}
+                    />
                   </motion.div>
                 }
               />

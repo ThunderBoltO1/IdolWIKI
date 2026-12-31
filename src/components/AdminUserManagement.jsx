@@ -9,6 +9,7 @@ import { db, auth } from '../lib/firebase';
 import { Loader2, Trash2, Shield, User, Search, CheckCircle2, ArrowLeft, Ban, AlertCircle, History, X, MessageSquare, Send, Megaphone, Activity, KeyRound } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { convertDriveLink } from '../lib/storage';
+import { UserAvatar } from './UserAvatar';
 import { BackgroundShapes } from './BackgroundShapes';
 
 export function AdminUserManagement({ onBack }) {
@@ -353,11 +354,12 @@ export function AdminUserManagement({ onBack }) {
                                         : "bg-white border-slate-100 shadow-sm hover:shadow-md"
                                 )}
                             >
-                                <img
-                                    src={convertDriveLink(userItem.avatar)}
-                                    alt={userItem.name}
-                                    className="w-14 h-14 rounded-full object-cover border-2 border-slate-200 dark:border-slate-700"
-                                    onError={(e) => e.target.src = `https://ui-avatars.com/api/?name=${userItem.name}&background=random`}
+                                <UserAvatar
+                                    src={userItem.avatar}
+                                    name={userItem.name}
+                                    username={userItem.username}
+                                    className="w-14 h-14 rounded-full border-2 border-slate-200 dark:border-slate-700"
+                                    textClassName="text-lg font-bold"
                                 />
 
                                 <div className="flex-1 text-center md:text-left min-w-0">

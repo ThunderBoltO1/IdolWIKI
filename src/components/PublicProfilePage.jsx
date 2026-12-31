@@ -1,16 +1,30 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Edit2, Loader2, UserMinus, UserPlus, Check, Flag, Reply, Send } from 'lucide-react';
+import { ArrowLeft, Edit2, Loader2, UserMinus, UserPlus, Check, Flag, Reply, Send, Star, MessageSquare, Facebook, Instagram, Youtube } from 'lucide-react';
 import { addDoc, arrayUnion, collection, doc, getDoc, onSnapshot, query, serverTimestamp, where, deleteDoc, setDoc, increment, updateDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { cn } from '../lib/utils';
 import { convertDriveLink } from '../lib/storage';
+import { UserAvatar } from './UserAvatar';
+import { IdolCard } from './IdolCard';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage, useTranslation } from '../context/LanguageContext';
 import { ConfirmationModal } from './ConfirmationModal';
 import { BackgroundShapes } from './BackgroundShapes';
+
+const XIcon = ({ size = 16, className }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="0" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  </svg>
+);
+
+const TiktokIcon = ({ size = 16, className }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="0" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
+  </svg>
+);
 
 function getRelativeTime(timestamp) {
   if (!timestamp) return 'Just now';
@@ -25,7 +39,7 @@ function getRelativeTime(timestamp) {
   return 'Just now';
 }
 
-export function PublicProfilePage() {
+export function PublicProfilePage({ idols = [], groups = [], onSelectIdol, onFavoriteIdol, onEditIdol }) {
   const { username } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -47,6 +61,7 @@ export function PublicProfilePage() {
   const [friendCount, setFriendCount] = useState(0);
 
   const [wallPosts, setWallPosts] = useState([]);
+  const [activeTab, setActiveTab] = useState('board'); // 'board' | 'idolFav'
   const [postAuthors, setPostAuthors] = useState({});
   const [newPost, setNewPost] = useState('');
   const [posting, setPosting] = useState(false);
@@ -550,22 +565,13 @@ export function PublicProfilePage() {
               theme === 'dark' ? 'border-white/10' : 'border-slate-200'
             )}>
               <div className="flex items-start gap-4">
-                <div className="w-16 h-16 rounded-2xl overflow-hidden border shrink-0">
-                  {(() => {
-                    const avatarUrl = convertDriveLink(profile?.avatar);
-                    return avatarUrl ? (
-                      <img
-                        src={avatarUrl}
-                        alt={profile?.name || normalizedUsername}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          e.target.onerror = null;
-                          e.target.src = '';
-                        }}
-                      />
-                    ) : null;
-                  })()}
-                </div>
+                <UserAvatar
+                  src={profile?.avatar}
+                  name={profile?.name}
+                  username={normalizedUsername}
+                  className="w-16 h-16 rounded-2xl border border-slate-200/70 dark:border-white/10"
+                  textClassName="text-xl font-black"
+                />
 
                 <div className="min-w-0 flex-1">
                   <h1 className={cn('text-lg md:text-xl font-black tracking-tight truncate', theme === 'dark' ? 'text-white' : 'text-slate-900')}>
@@ -580,6 +586,36 @@ export function PublicProfilePage() {
               <p className={cn('mt-4 text-sm leading-relaxed whitespace-pre-wrap', theme === 'dark' ? 'text-slate-300' : 'text-slate-700')}>
                 {profile?.bio || t('profile.noBioYet')}
               </p>
+
+              {(profile?.facebook || profile?.instagram || profile?.twitter || profile?.tiktok || profile?.youtube) && (
+                <div className="flex flex-wrap items-center gap-2 mt-4">
+                  {profile?.facebook && (
+                    <a href={profile.facebook} target="_blank" rel="noopener noreferrer" className={cn("p-2 rounded-full transition-all hover:scale-110", theme === 'dark' ? "bg-white/10 hover:bg-[#1877F2] text-white" : "bg-slate-100 hover:bg-[#1877F2] text-slate-600 hover:text-white")} aria-label="Facebook">
+                      <Facebook size={16} />
+                    </a>
+                  )}
+                  {profile?.instagram && (
+                    <a href={profile.instagram} target="_blank" rel="noopener noreferrer" className={cn("p-2 rounded-full transition-all hover:scale-110", theme === 'dark' ? "bg-white/10 hover:bg-[#E4405F] text-white" : "bg-slate-100 hover:bg-[#E4405F] text-slate-600 hover:text-white")} aria-label="Instagram">
+                      <Instagram size={16} />
+                    </a>
+                  )}
+                  {profile?.twitter && (
+                    <a href={profile.twitter} target="_blank" rel="noopener noreferrer" className={cn("p-2 rounded-full transition-all hover:scale-110", theme === 'dark' ? "bg-white/10 hover:bg-[#1DA1F2] text-white" : "bg-slate-100 hover:bg-[#1DA1F2] text-slate-600 hover:text-white")} aria-label="X / Twitter">
+                      <XIcon size={16} />
+                    </a>
+                  )}
+                  {profile?.tiktok && (
+                    <a href={profile.tiktok} target="_blank" rel="noopener noreferrer" className={cn("p-2 rounded-full transition-all hover:scale-110", theme === 'dark' ? "bg-white/10 hover:bg-white hover:text-black text-white" : "bg-slate-100 hover:bg-black hover:text-white text-slate-600")} aria-label="TikTok">
+                      <TiktokIcon size={16} />
+                    </a>
+                  )}
+                  {profile?.youtube && (
+                    <a href={profile.youtube} target="_blank" rel="noopener noreferrer" className={cn("p-2 rounded-full transition-all hover:scale-110", theme === 'dark' ? "bg-white/10 hover:bg-[#FF0000] text-white" : "bg-slate-100 hover:bg-[#FF0000] text-slate-600 hover:text-white")} aria-label="YouTube">
+                      <Youtube size={16} />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="p-6 space-y-3">
@@ -674,6 +710,82 @@ export function PublicProfilePage() {
         </aside>
 
         <section className="space-y-4">
+          {/* Profile Tabs: Fan Talk Board & Idol Fav */}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('board')}
+              className={cn(
+                'px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 border',
+                activeTab === 'board'
+                  ? 'bg-brand-pink text-white border-transparent shadow-lg shadow-brand-pink/20'
+                  : theme === 'dark'
+                    ? 'bg-slate-900/40 text-slate-400 hover:bg-white/10 hover:text-white border-white/10'
+                    : 'bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900 border-slate-200'
+              )}
+            >
+              <MessageSquare size={14} />
+              {t('profile.fanTalkBoard')}
+              <span className="opacity-70">({wallPosts.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('idolFav')}
+              className={cn(
+                'px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 border',
+                activeTab === 'idolFav'
+                  ? 'bg-brand-pink text-white border-transparent shadow-lg shadow-brand-pink/20'
+                  : theme === 'dark'
+                    ? 'bg-slate-900/40 text-slate-400 hover:bg-white/10 hover:text-white border-white/10'
+                    : 'bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-900 border-slate-200'
+              )}
+            >
+              <Star size={14} />
+              Idol Fav
+              <span className="opacity-70">
+                ({idols.filter((i) => profileUid && (i.favoritedBy || []).includes(profileUid)).length})
+              </span>
+            </button>
+          </div>
+
+          {activeTab === 'idolFav' ? (
+            <div className={cn(
+              'rounded-[32px] border p-6 md:p-8',
+              theme === 'dark' ? 'bg-slate-900/40 border-white/10' : 'bg-white border-slate-200'
+            )}>
+              {(() => {
+                const favIdols = idols.filter((i) => profileUid && (i.favoritedBy || []).includes(profileUid));
+                if (favIdols.length === 0) {
+                  return (
+                    <div className={cn(
+                      'text-center py-14 rounded-2xl border',
+                      theme === 'dark' ? 'border-white/5 bg-slate-950/30' : 'border-slate-200 bg-slate-50'
+                    )}>
+                      <Star size={36} className={cn('mx-auto mb-3', theme === 'dark' ? 'text-slate-600' : 'text-slate-300')} />
+                      <p className={cn('font-bold text-sm', theme === 'dark' ? 'text-slate-400' : 'text-slate-500')}>
+                        {lang === 'th' ? 'ยังไม่มีไอดอลที่ชื่นชอบ' : 'No favorite idols yet'}
+                      </p>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="grid gap-5 md:gap-6" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))' }}>
+                    {favIdols.map((idol) => (
+                      <IdolCard
+                        key={idol.id}
+                        idol={idol}
+                        groups={groups}
+                        onClick={onSelectIdol}
+                        onLike={onFavoriteIdol}
+                        onEdit={isSelf ? onEditIdol : undefined}
+                      />
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
+          ) : (
+          <>
           <div className={cn(
             'rounded-[32px] border overflow-hidden',
             theme === 'dark' ? 'bg-slate-900/40 border-white/10' : 'bg-white border-slate-200'
@@ -753,27 +865,22 @@ export function PublicProfilePage() {
                     theme === 'dark' ? 'border-white/10' : 'border-slate-200'
                   )}>
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-full overflow-hidden border shrink-0">
-                        {(() => {
-                          const liveAuthor = (post.userId === profileUid && profile)
-                            ? profile
-                            : (post.userId === user?.uid && user)
-                              ? user
-                              : postAuthors[post.userId];
-                          const avatarUrl = convertDriveLink(liveAuthor?.avatar || post.avatar);
-                          return avatarUrl ? (
-                            <img
-                              src={avatarUrl}
-                              alt=""
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                e.target.onerror = null;
-                                e.target.src = '';
-                              }}
-                            />
-                          ) : null;
-                        })()}
-                      </div>
+                      {(() => {
+                        const liveAuthor = (post.userId === profileUid && profile)
+                          ? profile
+                          : (post.userId === user?.uid && user)
+                            ? user
+                            : postAuthors[post.userId];
+                        return (
+                          <UserAvatar
+                            src={liveAuthor?.avatar || post.avatar}
+                            name={liveAuthor?.name || post.user}
+                            username={liveAuthor?.username || post.username}
+                            className="w-10 h-10 rounded-full border border-slate-200/70 dark:border-white/10"
+                            textClassName="text-sm font-bold"
+                          />
+                        );
+                      })()}
                       <div className="min-w-0 flex-1">
                         {(() => {
                           const liveAuthor = (post.userId === profileUid && profile)
@@ -835,19 +942,13 @@ export function PublicProfilePage() {
                         const replyUsername = (liveReplyAuthor?.username || reply.username || '').toLowerCase().trim();
                         return (
                           <div key={reply.id} className="flex items-start gap-3">
-                            <div className="w-8 h-8 rounded-full overflow-hidden border shrink-0">
-                              {replyAvatarUrl ? (
-                                <img
-                                  src={replyAvatarUrl}
-                                  alt=""
-                                  className="w-full h-full object-cover"
-                                  onError={(e) => {
-                                    e.target.onerror = null;
-                                    e.target.src = '';
-                                  }}
-                                />
-                              ) : null}
-                            </div>
+                            <UserAvatar
+                              src={liveReplyAuthor?.avatar || reply.avatar}
+                              name={replyName}
+                              username={replyUsername}
+                              className="w-8 h-8 rounded-full border border-slate-200/70 dark:border-white/10"
+                              textClassName="text-xs font-bold"
+                            />
                             <div className={cn(
                               'flex-1 min-w-0 rounded-2xl px-4 py-2.5 border',
                               theme === 'dark' ? 'bg-slate-900/60 border-white/10' : 'bg-white border-slate-200'
@@ -947,6 +1048,8 @@ export function PublicProfilePage() {
                 </motion.div>
               ))}
             </div>
+          )}
+          </>
           )}
         </section>
       </div>

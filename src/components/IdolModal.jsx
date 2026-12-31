@@ -63,7 +63,7 @@ const defaultIdolData = {
     birthPlace: '',
     description: '',
     awards: [],
-    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500&auto=format&fit=crop&q=60',
+    image: '',
     gallery: [],
     instagram: '',
     facebook: '',
@@ -1201,40 +1201,70 @@ export function IdolModal({ isOpen, mode, idol, idols = [], groups = [], onClose
                                 theme === 'dark' ? "bg-slate-800" : "bg-slate-100"
                             )}>
                                 <div className="relative flex-1 overflow-hidden">
-                                    <AnimatePresence mode="wait">
-                                        <motion.div
-                                            key={activeImage}
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            exit={{ opacity: 0 }}
-                                            className="absolute inset-0"
+                                    {activeImage ? (
+                                        <>
+                                            <AnimatePresence mode="wait">
+                                                <motion.div
+                                                    key={activeImage}
+                                                    initial={{ opacity: 0 }}
+                                                    animate={{ opacity: 1 }}
+                                                    exit={{ opacity: 0 }}
+                                                    className="absolute inset-0"
+                                                >
+                                                    <img
+                                                        src={convertDriveLink(activeImage) || null}
+                                                        alt={formData.name || 'Idol photo'}
+                                                        className="w-full h-full"
+                                                        style={(() => {
+                                                            const pos = formData.imagePosition || { x: 50, y: 50 };
+                                                            const x = pos?.x ?? 50;
+                                                            const y = pos?.y ?? 50;
+                                                            const scale = formData.imageScale ?? 1;
+                                                            const fit = formData.imageFit ?? 'cover';
+                                                            const s = { objectFit: fit };
+                                                            s.objectPosition = `${x}% ${y}%`;
+                                                            if (scale !== 1) { s.transform = `scale(${scale})`; s.transformOrigin = `${x}% ${y}%`; }
+                                                            return s;
+                                                        })()}
+                                                        onError={() => setActiveImage('')}
+                                                    />
+                                                </motion.div>
+                                            </AnimatePresence>
+                                            <div className={cn(
+                                                "absolute inset-0 bg-gradient-to-t via-transparent to-transparent opacity-80",
+                                                theme === 'dark' ? "from-slate-900" : "from-black/60"
+                                            )} />
+                                        </>
+                                    ) : (
+                                        <div
+                                            onClick={() => editMode && fileInputRef.current?.click()}
+                                            className={cn(
+                                                "absolute inset-0 flex flex-col items-center justify-center p-6 text-center transition-colors",
+                                                editMode && "cursor-pointer group/upload",
+                                                theme === 'dark'
+                                                    ? "bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950"
+                                                    : "bg-gradient-to-br from-slate-50 via-pink-50/40 to-purple-50/50"
+                                            )}
                                         >
-                                            <img
-                                                src={convertDriveLink(activeImage) || null}
-                                                alt={formData.name}
-                                                className="w-full h-full"
-                                                style={(() => {
-                                                    const pos = formData.imagePosition || { x: 50, y: 50 };
-                                                    const x = pos?.x ?? 50;
-                                                    const y = pos?.y ?? 50;
-                                                    const scale = formData.imageScale ?? 1;
-                                                    const fit = formData.imageFit ?? 'cover';
-                                                    const s = { objectFit: fit };
-                                                    s.objectPosition = `${x}% ${y}%`;
-                                                    if (scale !== 1) { s.transform = `scale(${scale})`; s.transformOrigin = `${x}% ${y}%`; }
-                                                    return s;
-                                                })()}
-                                                onError={(e) => {
-                                                    e.target.onerror = null;
-                                                    e.target.src = 'https://via.placeholder.com/500x800?text=No+Image';
-                                                }}
-                                            />
-                                        </motion.div>
-                                    </AnimatePresence>
-                                    <div className={cn(
-                                        "absolute inset-0 bg-gradient-to-t via-transparent to-transparent opacity-80",
-                                        theme === 'dark' ? "from-slate-900" : "from-black/60"
-                                    )} />
+                                            <div className={cn(
+                                                "w-20 h-20 rounded-3xl flex items-center justify-center border-2 border-dashed mb-4 transition-transform",
+                                                editMode && "group-hover/upload:scale-105 group-hover/upload:border-brand-pink",
+                                                theme === 'dark'
+                                                    ? "bg-slate-800/80 border-white/15 text-slate-400"
+                                                    : "bg-white border-slate-300 text-slate-400 shadow-sm"
+                                            )}>
+                                                {editMode ? <Upload size={32} className="group-hover/upload:text-brand-pink transition-colors" /> : <User size={36} />}
+                                            </div>
+                                            <p className={cn("text-sm font-black tracking-tight", theme === 'dark' ? "text-slate-200" : "text-slate-700")}>
+                                                {editMode ? 'Add Idol Photo' : 'No Photo'}
+                                            </p>
+                                            {editMode && (
+                                                <p className={cn("text-xs mt-1 max-w-[220px]", theme === 'dark' ? "text-slate-400" : "text-slate-500")}>
+                                                    Click to upload an image or paste a URL on the right
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
 
                                     {editMode && formData.image && (
                                         <div className="absolute bottom-0 left-0 right-0 z-20 p-3 bg-black/40 backdrop-blur-sm border-t border-white/10">
@@ -2209,14 +2239,21 @@ export function IdolModal({ isOpen, mode, idol, idols = [], groups = [], onClose
                                                                 }).map((c, i) => (
                                                                     <div
                                                                         key={i}
-                                                                        className="cursor-pointer hover:text-brand-pink transition-colors w-fit"
+                                                                        className="cursor-pointer group/fc w-fit"
                                                                         onClick={() => {
                                                                             const name = typeof c === 'string' ? c : c.company;
                                                                             navigate(`/company/${encodeURIComponent(name)}`);
                                                                             onClose();
                                                                         }}
                                                                     >
-                                                                        {typeof c === 'string' ? c : (c.duration ? `${c.company} (${c.duration})` : c.company)}
+                                                                        <div className="leading-tight group-hover/fc:text-brand-pink transition-colors">
+                                                                            {typeof c === 'string' ? c : c.company}
+                                                                        </div>
+                                                                        {typeof c !== 'string' && c.duration && (
+                                                                            <div className="text-xs font-bold text-slate-400 mt-0.5 tracking-wide">
+                                                                                ({c.duration})
+                                                                            </div>
+                                                                        )}
                                                                     </div>
                                                                 ))}
                                                             </div>
@@ -2244,14 +2281,21 @@ export function IdolModal({ isOpen, mode, idol, idols = [], groups = [], onClose
                                                                 }).map((c, i) => (
                                                                     <div
                                                                         key={`solo-${i}`}
-                                                                        className="cursor-pointer hover:text-brand-pink transition-colors w-fit"
+                                                                        className="cursor-pointer group/fc w-fit"
                                                                         onClick={() => {
                                                                             const name = typeof c === 'string' ? c : c.company;
                                                                             navigate(`/company/${encodeURIComponent(name)}`);
                                                                             onClose();
                                                                         }}
                                                                     >
-                                                                        {typeof c === 'string' ? c : (c.duration ? `${c.company} (${c.duration})` : c.company)}
+                                                                        <div className="leading-tight group-hover/fc:text-brand-pink transition-colors">
+                                                                            {typeof c === 'string' ? c : c.company}
+                                                                        </div>
+                                                                        {typeof c !== 'string' && c.duration && (
+                                                                            <div className="text-xs font-bold text-slate-400 mt-0.5 tracking-wide">
+                                                                                ({c.duration})
+                                                                            </div>
+                                                                        )}
                                                                     </div>
                                                                 ))}
                                                             </div>
